@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>員工教育訓練簽到與測驗系統</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f5f3ee;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1efe9;
+      --primary: #234743;
+      --primary-hover: #193532;
+      --accent: #2f6b64;
+      --accent-hover: #23524c;
+      --accent-light: #e5f0ee;
+      --text-main: #1f2b29;
+      --text-muted: #667370;
+      --border: #dfd9ce;
+      --success: #2a7554;
+      --warning: #b87324;
+      --danger: #b54545;
+      --radius: 14px;
+      --shadow: 0 2px 12px rgba(31, 43, 41, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .brand-title h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .brand-title p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-light);
+      color: var(--primary);
+      border: 1px solid #c9deda;
+    }
+    .zone-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled {
+      background: #aab7b5;
+      cursor: not-allowed;
+    }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text-main); }
+    .btn-outline:hover { background: var(--bg-subtle); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.84rem; border-radius: 8px; }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 28px auto;
+      padding: 0 18px;
+      flex: 1;
+    }
+    .container.admin-wide {
+      max-width: 1040px;
+    }
+
+    /* 四步驟進度條 */
+    .stepper-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 32px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 2;
+      flex: 1;
+      position: relative;
+    }
+    .step-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 17px;
+      left: 58%;
+      width: 84%;
+      height: 2px;
+      background: #e3dfd6;
+      z-index: -1;
+    }
+    .step-item.done:not(:last-child)::after {
+      background: var(--primary);
+    }
+    .step-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #eae6dd;
+      color: #7d8785;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .step-item.active .step-circle,
+    .step-item.done .step-circle {
+      background: var(--primary);
+      color: #fff;
+    }
+    .step-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .step-item.active .step-label {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* 步驟主卡片 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .step-pill {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .step-heading {
+      margin: 0 0 6px 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .step-desc {
+      margin: 0 0 22px 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* 場次選擇卡片列表 */
+    .session-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .session-option-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      background: #fdfcfa;
+    }
+    .session-option-card:hover {
+      border-color: var(--accent);
+      background: #f8fbfa;
+    }
+    .session-option-card.selected {
+      border-color: var(--primary);
+      background: #f2f8f7;
+      box-shadow: 0 0 0 3px rgba(35, 71, 67, 0.1);
+    }
+    .session-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .badge-open {
+      background: var(--accent-light);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .badge-no-quiz {
+      background: #eef3f7;
+      color: #355873;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .session-date-text {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .session-title-text {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .session-sub-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .radio-ring {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #b8c2c0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .session-option-card.selected .radio-ring {
+      border-color: var(--primary);
+    }
+    .session-option-card.selected .radio-ring::after {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .step-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .step-footer.end-only {
+      justify-content: flex-end;
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    input[type="text"], input[type="password"], input[type="date"], select, textarea {
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fcfbf9;
+      color: var(--text-main);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    /* 視覺化題目編輯器（免寫 JSON） */
+    .q-builder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .q-builder-card {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .q-builder-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .q-builder-badge {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+    .opt-builder-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .opt-builder-row input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .opt-builder-row input[type="text"] {
+      flex: 1;
+      padding: 8px 11px;
+      font-size: 0.92rem;
+    }
+    .opt-correct-tag {
+      font-size: 0.78rem;
+      color: var(--success);
+      font-weight: 600;
+      min-width: 56px;
+    }
+
+    /* Quiz styles */
+    .quiz-item {
+      background: #faf9f6;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .quiz-q {
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .quiz-opt:hover { background: var(--bg-subtle); }
+
+    /* Admin Tabs & Tables */
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--bg-subtle);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--bg-subtle);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .status-synced { background: #e3f3ec; color: var(--success); }
+    .status-pending { background: #fdf0e1; color: var(--warning); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: #f5f3ee;
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-admin-footer {
+      background: #ece8df;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-admin-footer:hover {
+      background: #e2ddd2;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 34, 45, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      width: 92%;
+      max-width: 380px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.2);
+    }
+    .modal-box h3 { margin-top: 0; color: var(--primary); }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    .alert-info { background: #e8f1f4; color: #234743; border: 1px solid #c5dcd8; }
+    .alert-success { background: #e3f3ec; color: #1f5c41; border: 1px solid #b8decb; }
+    .alert-warning { background: #fdf5e8; color: #8c5312; border: 1px solid #ebd1a7; }
+
+    #qrcode-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px;
+      background: #fff;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand-box">
+    <div class="brand-icon">✓</div>
+    <div class="brand-title">
+      <h1>員工教育訓練簽到與測驗系統</h1>
+      <p>身分核對・彈性測驗・即時紀錄・跨裝置題庫同步</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span id="zone-badge" class="zone-pill"><span class="zone-dot"></span><span id="zone-badge-text">學員簽到與測驗專區</span></span>
+  </div>
+</header>
+
+<div id="main-container" class="container">
+
+  <!-- ==================== 學員前台（四步驟精靈模式） ==================== -->
+  <div id="view-trainee">
+    <div class="stepper-card">
+      <div class="stepper">
+        <div id="step-ind-1" class="step-item active">
+          <div class="step-circle">1</div>
+          <div class="step-label">選擇場次</div>
+        </div>
+        <div id="step-ind-2" class="step-item">
+          <div class="step-circle">2</div>
+          <div class="step-label">身分確認</div>
+        </div>
+        <div id="step-ind-3" class="step-item">
+          <div class="step-circle">3</div>
+          <div class="step-label">線上測驗</div>
+        </div>
+        <div id="step-ind-4" class="step-item">
+          <div class="step-circle">4</div>
+          <div class="step-label">完成簽到</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步驟 1：選擇場次 -->
+    <div id="trainee-step-1" class="card">
+      <span class="step-pill">步驟 1 / 4</span>
+      <h2 class="step-heading" style="border:none; padding:0;">請選擇今日參加的教育訓練場次</h2>
+      <p class="step-desc">點選下方開放中的場次，接著輸入工號進行部門與姓名核對。</p>
+
+      <div id="session-cards-list" class="session-list"></div>
+
+      <div class="step-footer end-only">
+        <button id="btn-to-step-2" class="btn btn-primary" disabled onclick="goToTraineeStep(2)">下一步：輸入工號核對身分 ›</button>
+      </div>
+    </div>
+
+    <!-- 步驟 2：身分確認 -->
+    <div id="trainee-step-2" class="card hidden">
+      <span class="step-pill">步驟 2 / 4</span>
+      <h2 class="step-heading" style="border:none; padding:0;">請輸入工號核對學員身分</h2>
+      <p id="selected-session-banner" class="step-desc"></p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="input-emp-id">員工工號</label>
+          <input type="text" id="input-emp-id" placeholder="請輸入工號（例如：1150202）" oninput="lookupEmployee()" />
+        </div>
+        <div class="form-group">
+          <label for="input-emp-dept">部門單位</label>
+          <input type="text" id="input-emp-dept" placeholder="輸入工號自動帶入或手動填寫" />
+        </div>
+        <div class="form-group">
+          <label for="input-emp-name">學員姓名</label>
+          <input type="text" id="input-emp-name" placeholder="輸入工號自動帶入或手動填寫" />
+        </div>
+      </div>
+      <div id="emp-lookup-hint" class="alert alert-info hidden"></div>
+      <div id="step2-spinner" class="alert alert-info hidden">正在完成簽到並同步至雲端，請稍候...</div>
+
+      <div class="step-footer">
+        <button class="btn btn-outline" onclick="goToTraineeStep(1)">‹ 上一步：重選場次</button>
+        <button id="btn-step2-next" class="btn btn-primary" onclick="proceedFromIdentity()">下一步：進入線上測驗 ›</button>
+      </div>
+    </div>
+
+    <!-- 步驟 3：線上測驗 -->
+    <div id="trainee-step-3" class="card hidden">
+      <span class="step-pill">步驟 3 / 4</span>
+      <h2 id="quiz-title" class="step-heading" style="border:none; padding:0;">課後線上測驗</h2>
+      <p id="quiz-trainee-info" class="step-desc"></p>
+
+      <div id="quiz-container"></div>
+
+      <div class="step-footer">
+        <button class="btn btn-outline" onclick="goToTraineeStep(2)">‹ 上一步：修改資料</button>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="submit-spinner" class="hidden" style="color:var(--text-muted); font-size:0.88rem;">傳送中...</span>
+          <button class="btn btn-primary" onclick="submitAttendanceAndQuiz()">送出測驗並完成簽到 ✓</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 步驟 4：完成簽到 -->
+    <div id="trainee-step-4" class="card hidden">
+      <span class="step-pill">步驟 4 / 4</span>
+      <h2 id="step4-heading" class="step-heading" style="border:none; padding:0;">已完成教育訓練簽到與測驗</h2>
+      <p id="step4-desc" class="step-desc">您的出席紀錄與測驗成績已成功登錄。</p>
+
+      <div id="receipt-content" class="alert alert-success"></div>
+
+      <div class="step-footer end-only">
+        <button class="btn btn-outline" onclick="resetTraineeWizard()">返回場次列表（下一位學員）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 人資管理後台 ==================== -->
+  <div id="view-admin" class="hidden">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchAdminTab('tab-records', this)">簽到與成績報表</button>
+      <button class="tab-btn" onclick="switchAdminTab('tab-sessions', this)">場次與題庫設定</button>
+      <button class="tab-btn" onclick="switchAdminTab('tab-roster', this)">員工名單匯入</button>
+      <button class="tab-btn" onclick="switchAdminTab('tab-qrcode', this)">QR Code 部署</button>
+      <button class="tab-btn" onclick="switchAdminTab('tab-cloud', this)">Google 雲端同步與安全</button>
+    </div>
+
+    <!-- Tab 1: 報表 -->
+    <div id="tab-records" class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0; border:none; padding:0;">簽到與測驗成績總表（所有裝置雲端彙整）</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="pullFromCloud(false)">從雲端彙整最新成績</button>
+          <button class="btn btn-outline btn-sm" onclick="retryPendingSync()">補傳本機待同步資料</button>
+          <button class="btn btn-accent btn-sm" onclick="exportRecordsExcel()">匯出 Excel 報表</button>
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>篩選場次</label>
+          <select id="filter-record-session" onchange="renderRecordsTable()">
+            <option value="ALL">全部場次</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>搜尋工號 / 姓名 / 部門</label>
+          <input type="text" id="filter-record-keyword" placeholder="輸入關鍵字篩選" oninput="renderRecordsTable()" />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>時間</th>
+              <th>場次名稱</th>
+              <th>部門</th>
+              <th>工號</th>
+              <th>姓名</th>
+              <th>測驗分數</th>
+              <th>合格狀態</th>
+              <th>同步狀態</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 2: 場次與題庫（視覺化直接編輯，免寫 JSON） -->
+    <div id="tab-sessions" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid var(--bg-subtle); padding-bottom:10px;">
+        <h2 style="margin:0; border:none; padding:0;">新增 / 編輯訓練場次與題庫</h2>
+        <button class="btn btn-outline btn-sm" onclick="resetSessionEditor()">+ 清空表單新增場次</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>場次代碼（英文或數字，供 QR Code 識別）</label>
+          <input type="text" id="sess-id" placeholder="例如：202612-SAFETY" />
+        </div>
+        <div class="form-group">
+          <label>場次名稱</label>
+          <input type="text" id="sess-name" placeholder="例如：新進人員教育訓練" />
+        </div>
+        <div class="form-group">
+          <label>訓練日期</label>
+          <input type="date" id="sess-date" />
+        </div>
+        <div class="form-group">
+          <label>地點 / 對象備註（選填）</label>
+          <input type="text" id="sess-location" placeholder="例如：302訓練教室/公司同仁" />
+        </div>
+        <div class="form-group">
+          <label>簽到與測驗模式</label>
+          <select id="sess-mode" onchange="toggleQuizEditorByMode()">
+            <option value="quiz">須完成測驗後簽到</option>
+            <option value="checkin_only">身分核對後直接完成簽到（免測驗）</option>
+          </select>
+        </div>
+        <div id="sess-pass-group" class="form-group">
+          <label>及格分數標準</label>
+          <input type="text" id="sess-pass" value="80" />
+        </div>
+      </div>
+
+      <div id="quiz-editor-section">
+        <div style="margin-top:10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <label style="margin:0;">隨堂測驗題目設計（請直接填寫題目與選項，並勾選正確答案）</label>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="addQuestionBlock()">+ 新增一題</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="loadSampleQuestions()">載入範例題目</button>
+          </div>
+        </div>
+        <div id="q-builder-container" class="q-builder-list"></div>
+      </div>
+
+      <div id="checkin-only-notice" class="alert alert-info hidden">
+        <strong>免測驗簽到模式：</strong>學員確認工號、部門與姓名後，將直接完成簽到並同步至 Google 雲端試算表，不進入線上測驗。
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+        <button class="btn btn-primary" onclick="saveSession()">儲存場次並同步至雲端</button>
+      </div>
+
+      <h3 style="margin-top:26px; font-size:1rem; color:var(--primary);">現有場次列表</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>代碼</th>
+              <th>場次名稱</th>
+              <th>日期</th>
+              <th>模式</th>
+              <th>地點/對象</th>
+              <th>題數</th>
+              <th>及格分</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="sessions-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 3: 員工名單匯入 -->
+    <div id="tab-roster" class="card hidden">
+      <h2>員工基本資料匯入（供前台自動帶入姓名與部門）</h2>
+      <p style="font-size:0.9rem; color:var(--text-muted);">支援上傳 Excel（.xlsx / .xls）或 CSV 檔案，欄位名稱請包含：<strong>工號</strong>、<strong>姓名</strong>、<strong>部門</strong>。</p>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px;">
+        <input type="file" id="roster-file-input" accept=".xlsx,.xls,.csv" />
+        <button class="btn btn-primary" onclick="importRosterFile()">匯入名單</button>
+        <button class="btn btn-outline" onclick="downloadRosterTemplate()">下載匯入範本 (.xlsx)</button>
+      </div>
+      <div id="roster-summary" class="alert alert-info">目前系統已載入 0 筆員工資料。</div>
+    </div>
+
+    <!-- Tab 4: QR Code -->
+    <div id="tab-qrcode" class="card hidden">
+      <h2>訓練場次專用 QR Code 產生器</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>選擇要產生 QR Code 的場次</label>
+          <select id="qr-session-select" onchange="generateSessionQR()"></select>
+        </div>
+        <div class="form-group">
+          <label>系統部署網址（公開網址，勿填本機 C:\ 路徑）</label>
+          <input type="text" id="qr-base-url" placeholder="https://your-domain.github.io/training/" oninput="generateSessionQR()" />
+        </div>
+      </div>
+      <div id="qrcode-box">
+        <div id="qrcode-canvas"></div>
+        <p id="qrcode-url-text" style="font-size:0.85rem; color:var(--text-muted); word-break:break-all; margin-top:10px;"></p>
+        <button class="btn btn-outline btn-sm" onclick="downloadQRImage()">下載 QR Code 圖片</button>
+      </div>
+    </div>
+
+    <!-- Tab 5: Google 雲端同步與安全 -->
+    <div id="tab-cloud" class="card hidden">
+      <h2>Google 試算表雲端資料庫連線設定</h2>
+      <div class="alert alert-info">
+        <strong>跨裝置同步說明：</strong>當所有裝置開啟的網址都帶有 <code>?api=您的GAS網址</code>（或已在系統內預設綁定 GAS 網址），學員無論用手機或電腦作答／簽到，紀錄都會直接寫入同一份 Google 試算表並自動彙整。
+      </div>
+
+      <div class="form-group">
+        <label>Google Apps Script 網頁應用程式網址（Web App URL，結尾必須為 /exec）</label>
+        <input type="text" id="gas-url-input" placeholder="https://script.google.com/macros/s/xxxxxx/exec" />
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+        <button class="btn btn-primary" onclick="testAndSaveCloudConfig()">測試連線並儲存網址</button>
+        <button class="btn btn-outline" onclick="pushConfigToCloud(false)">推送目前場次與名單至雲端</button>
+      </div>
+
+      <div id="cloud-diag-box" class="alert alert-warning hidden"></div>
+
+      <div class="form-group" style="background:#f8fbfa; border:1px solid #c9deda; border-radius:10px; padding:14px;">
+        <label style="color:var(--primary);">跨裝置免設定專用連結（把此網址做成 QR Code 或傳給學員，任何手機開啟都會自動連上雲端）</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="shareable-cloud-link" readonly style="flex:1; background:#fff;" />
+          <button type="button" class="btn btn-accent btn-sm" onclick="copyShareableLink()">複製跨裝置連結</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:26px;">人資後台管理密碼變更</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>設定新管理密碼</label>
+          <input type="password" id="new-admin-pwd" placeholder="請輸入新密碼" />
+        </div>
+        <div class="form-group">
+          <label>再次確認新密碼</label>
+          <input type="password" id="confirm-admin-pwd" placeholder="請再次輸入新密碼" />
+        </div>
+      </div>
+      <button class="btn btn-accent" onclick="updateAdminPassword()">更新管理密碼</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span>員工教育訓練簽到與測驗系統</span>
+  <div class="footer-actions">
+    <button id="btn-logout-admin" class="btn-admin-footer hidden" onclick="logoutAdmin()">🔓 鎖定後台</button>
+    <button id="btn-switch-view" class="btn-admin-footer" onclick="handleAdminEntry()">🔒 人資後台</button>
+  </div>
+</footer>
+
+<!-- ==================== 密碼驗證彈窗 ==================== -->
+<div id="admin-auth-modal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <h3>人資管理員身分驗證</h3>
+    <div class="form-group">
+      <label for="admin-pwd-input">請輸入管理密碼</label>
+      <input type="password" id="admin-pwd-input" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter') verifyAdminPassword()" />
+    </div>
+    <p id="auth-error-msg" class="hidden" style="color:var(--danger); font-size:0.85rem; margin:6px 0 12px;">密碼錯誤，請重新確認。</p>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button class="btn btn-outline" onclick="closeAuthModal()">取消</button>
+      <button class="btn btn-primary" onclick="verifyAdminPassword()">確認進入</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 若您希望所有裝置完全免帶參數就預設連上同一個雲端，可直接將您的 /exec 網址貼在下方引號內：
+  const DEFAULT_GAS_URL = "";
+
+  const STORAGE_KEYS = {
+    SESSIONS: "hr_train_sessions_v3",
+    ROSTER: "hr_train_roster_v3",
+    RECORDS: "hr_train_records_v3",
+    GAS_URL: "hr_train_gas_url_v3",
+    PWD_HASH: "hr_train_pwd_hash_v3"
+  };
+  const SESSION_AUTH_KEY = "hr_train_admin_auth_v3";
+
+  let state = {
+    sessions: [],
+    roster: [],
+    records: [],
+    gasUrl: "",
+    selectedSessionId: null,
+    currentStep: 1,
+    isAdminAuthenticated: false,
+    editorQuestions: []
+  };
+
+  async function sha256Hex(text) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(text);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function isSessionRequiresQuiz(session) {
+    if (!session) return true;
+    return session.requiresQuiz !== false;
+  }
+
+  async function initApp() {
+    state.sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || "[]");
+    state.roster = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROSTER) || "[]");
+    state.records = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS) || "[]");
+    state.isAdminAuthenticated = sessionStorage.getItem(SESSION_AUTH_KEY) === "1";
+
+    const params = new URLSearchParams(window.location.search);
+    const apiFromUrl = params.get("api");
+    if (apiFromUrl && apiFromUrl.startsWith("https://")) {
+      state.gasUrl = apiFromUrl.trim();
+      localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
+    } else {
+      state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
+    }
+
+    if (!localStorage.getItem(STORAGE_KEYS.PWD_HASH)) {
+      const initialHash = await sha256Hex("hr1150202");
+      localStorage.setItem(STORAGE_KEYS.PWD_HASH, initialHash);
+    }
+
+    if (state.sessions.length === 0) {
+      state.sessions = [{
+        id: "2026-NEWEMP",
+        name: "新進人員教育訓練",
+        date: "2026-12-11",
+        location: "302訓練教室/公司同仁",
+        requiresQuiz: true,
+        passScore: 80,
+        questions: [
+          {
+            question: "進入廠區作業時，下列何者為最基本的個人防護要求？",
+            options: ["依規定配戴安全帽與識別證", "穿拖鞋即可進入", "無須遵守動線標示"],
+            answer: 0
+          }
+        ]
+      }];
+      saveLocalState();
+    }
+
+    document.getElementById("gas-url-input").value = state.gasUrl;
+    document.getElementById("qr-base-url").value = window.location.href.split("?")[0];
+    updateShareableCloudLink();
+
+    if (state.gasUrl) {
+      await pullFromCloud(true);
+    }
+
+    renderSessionCards();
+    renderSessionDropdowns();
+    resetSessionEditor();
+    applyUrlParams();
+    renderAllAdminTables();
+  }
+
+  function saveLocalState() {
+    localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
+    localStorage.setItem(STORAGE_KEYS.ROSTER, JSON.stringify(state.roster));
+    localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(state.records));
+  }
+
+  function applyUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    const sessionParam = params.get("session");
+    if (sessionParam) {
+      const found = state.sessions.find(s => s.id === sessionParam);
+      if (found) {
+        selectSessionCard(found.id);
+        goToTraineeStep(2);
+      }
+    }
+    if (params.get("admin") === "1") {
+      handleAdminEntry();
+    }
+  }
+
+  // ==================== 學員前台四步驟精靈 ====================
+  function renderSessionCards() {
+    const container = document.getElementById("session-cards-list");
+    if (state.sessions.length === 0) {
+      container.innerHTML = '<div class="alert alert-info">目前尚無開放中的訓練場次，請聯繫人資處人員。</div>';
+      return;
+    }
+
+    container.innerHTML = state.sessions.map(s => {
+      const isSelected = state.selectedSessionId === s.id;
+      const requiresQuiz = isSessionRequiresQuiz(s);
+      const qCount = (s.questions || []).length;
+      const locText = s.location ? `${s.location} ・ ` : "";
+      const modeBadge = requiresQuiz
+        ? `<span class="badge-open">測驗簽到</span>`
+        : `<span class="badge-no-quiz">免測驗・直接簽到</span>`;
+      const subText = requiresQuiz
+        ? `${locText}測驗 ${qCount} 題（及格 ${s.passScore} 分）`
+        : `${locText}核對身分後直接完成簽到並同步雲端`;
+      return `
+        <div class="session-option-card ${isSelected ? "selected" : ""}" onclick="selectSessionCard('${s.id}')">
+          <div>
+            <div class="session-meta-top">
+              <span class="badge-open">開放簽到中</span>
+              ${modeBadge}
+              <span class="session-date-text">${s.date}</span>
+            </div>
+            <div class="session-title-text">${s.name}</div>
+            <div class="session-sub-text">${subText}</div>
+          </div>
+          <div class="radio-ring"></div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function selectSessionCard(sessionId) {
+    state.selectedSessionId = sessionId;
+    renderSessionCards();
+    document.getElementById("btn-to-step-2").disabled = false;
+  }
+
+  function goToTraineeStep(stepNum) {
+    if (stepNum === 2 && !state.selectedSessionId) {
+      alert("請先點選一個教育訓練場次。");
+      return;
+    }
+
+    state.currentStep = stepNum;
+    [1, 2, 3, 4].forEach(n => {
+      document.getElementById(`trainee-step-${n}`).classList.toggle("hidden", n !== stepNum);
+      const ind = document.getElementById(`step-ind-${n}`);
+      ind.classList.remove("active", "done");
+      if (n < stepNum) ind.classList.add("done");
+      else if (n === stepNum) ind.classList.add("active");
+    });
+
+    const session = state.sessions.find(s => s.id === state.selectedSessionId);
+    if (stepNum === 2 && session) {
+      const requiresQuiz = isSessionRequiresQuiz(session);
+      const modeLabel = requiresQuiz ? "測驗簽到" : "免測驗・直接簽到";
+      document.getElementById("selected-session-banner").textContent =
+        `已選場次：${session.name}（${session.date}・${modeLabel}）`;
+      document.getElementById("btn-step2-next").textContent = requiresQuiz
+        ? "下一步：進入線上測驗 ›"
+        : "完成簽到並同步雲端 ✓";
+      document.getElementById("step2-spinner").classList.add("hidden");
+      setTimeout(() => document.getElementById("input-emp-id").focus(), 50);
+    }
+
+    if (stepNum === 3 && session) {
+      const dept = document.getElementById("input-emp-dept").value.trim();
+      const empId = document.getElementById("input-emp-id").value.trim();
+      const name = document.getElementById("input-emp-name").value.trim();
+      document.getElementById("quiz-title").textContent = `${session.name} － 線上測驗`;
+      document.getElementById("quiz-trainee-info").textContent =
+        `作答學員：${dept} ／ ${empId} ${name}（及格標準：${session.passScore} 分）`;
+      renderQuizQuestions(session);
+    }
+  }
+
+  function lookupEmployee() {
+    const empId = document.getElementById("input-emp-id").value.trim().toUpperCase();
+    const hint = document.getElementById("emp-lookup-hint");
+    if (!empId) {
+      hint.classList.add("hidden");
+      return;
+    }
+    const found = state.roster.find(r => String(r.empId).trim().toUpperCase() === empId);
+    if (found) {
+      document.getElementById("input-emp-dept").value = found.dept || "";
+      document.getElementById("input-emp-name").value = found.name || "";
+      hint.textContent = `已核對員工資料：${found.dept} － ${found.name}`;
+      hint.classList.remove("hidden");
+    } else {
+      hint.classList.add("hidden");
+    }
+  }
+
+  async function proceedFromIdentity() {
+    const empId = document.getElementById("input-emp-id").value.trim();
+    const dept = document.getElementById("input-emp-dept").value.trim();
+    const name = document.getElementById("input-emp-name").value.trim();
+
+    if (!empId || !dept || !name) {
+      alert("請完整填寫「員工工號」、「部門單位」與「學員姓名」。");
+      return;
+    }
+
+    const session = state.sessions.find(s => s.id === state.selectedSessionId);
+    if (!session) return;
+
+    if (!isSessionRequiresQuiz(session)) {
+      await submitAttendanceOnly(session, { empId, dept, name });
+      return;
+    }
+
+    goToTraineeStep(3);
+  }
+
+  async function submitAttendanceOnly(session, trainee) {
+    const btnNext = document.getElementById("btn-step2-next");
+    const spinner = document.getElementById("step2-spinner");
+    btnNext.disabled = true;
+    spinner.classList.remove("hidden");
+
+    const record = {
+      recordId: "REC-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6),
+      timestamp: new Date().toLocaleString("zh-TW", { hour12: false }),
+      sessionId: session.id,
+      sessionName: session.name,
+      dept: trainee.dept,
+      empId: trainee.empId,
+      name: trainee.name,
+      score: "免測驗",
+      passed: "已簽到",
+      requiresQuiz: false,
+      synced: false
+    };
+
+    if (state.gasUrl) {
+      record.synced = await sendRecordToCloud(record);
+    }
+
+    state.records.unshift(record);
+    saveLocalState();
+
+    btnNext.disabled = false;
+    spinner.classList.add("hidden");
+
+    document.getElementById("step4-heading").textContent = "已完成教育訓練簽到";
+    document.getElementById("step4-desc").textContent = "本場次無須測驗，您的出席紀錄已登錄。";
+    document.getElementById("receipt-content").innerHTML = `
+      <strong>簽到已完成！</strong><br>
+      訓練場次：${record.sessionName}<br>
+      學員資料：${record.dept} ／ ${record.empId} ${record.name}<br>
+      簽到模式：免測驗直接簽到<br>
+      簽到時間：${record.timestamp}<br>
+      同步狀態：${record.synced ? "已即時同步至 Google 雲端試算表" : "已暫存於本機（尚未連線雲端）"}
+    `;
+    goToTraineeStep(4);
+  }
+
+  function renderQuizQuestions(session) {
+    const container = document.getElementById("quiz-container");
+    container.innerHTML = "";
+
+    if (!session.questions || session.questions.length === 0) {
+      container.innerHTML = '<div class="alert alert-info">本場次無須隨堂測驗，請直接點擊下方按鈕完成簽到。</div>';
+      return;
+    }
+
+    session.questions.forEach((q, qIdx) => {
+      const div = document.createElement("div");
+      div.className = "quiz-item";
+      let optsHtml = "";
+      q.options.forEach((optText, oIdx) => {
+        optsHtml += `
+          <label class="quiz-opt">
+            <input type="radio" name="q_${qIdx}" value="${oIdx}" />
+            <span>${optText}</span>
+          </label>
+        `;
+      });
+      div.innerHTML = `<div class="quiz-q">${qIdx + 1}. ${q.question}</div>${optsHtml}`;
+      container.appendChild(div);
+    });
+  }
+
+  async function submitAttendanceAndQuiz() {
+    const session = state.sessions.find(s => s.id === state.selectedSessionId);
+    const empId = document.getElementById("input-emp-id").value.trim();
+    const dept = document.getElementById("input-emp-dept").value.trim();
+    const name = document.getElementById("input-emp-name").value.trim();
+
+    let score = 100;
+    if (session.questions && session.questions.length > 0) {
+      let correctCount = 0;
+      for (let i = 0; i < session.questions.length; i++) {
+        const selected = document.querySelector(`input[name="q_${i}"]:checked`);
+        if (!selected) {
+          alert(`請完成第 ${i + 1} 題測驗作答後再送出。`);
+          return;
+        }
+        if (parseInt(selected.value, 10) === session.questions[i].answer) {
+          correctCount++;
+        }
+      }
+      score = Math.round((correctCount / session.questions.length) * 100);
+    }
+
+    const passed = score >= (session.passScore || 80);
+    const record = {
+      recordId: "REC-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6),
+      timestamp: new Date().toLocaleString("zh-TW", { hour12: false }),
+      sessionId: session.id,
+      sessionName: session.name,
+      dept,
+      empId,
+      name,
+      score,
+      passed: passed ? "合格" : "未達標",
+      requiresQuiz: true,
+      synced: false
+    };
+
+    document.getElementById("submit-spinner").classList.remove("hidden");
+
+    if (state.gasUrl) {
+      const ok = await sendRecordToCloud(record);
+      record.synced = ok;
+    }
+
+    state.records.unshift(record);
+    saveLocalState();
+    document.getElementById("submit-spinner").classList.add("hidden");
+
+    document.getElementById("step4-heading").textContent = "已完成教育訓練簽到與測驗";
+    document.getElementById("step4-desc").textContent = "您的出席紀錄與測驗成績已成功登錄。";
+    document.getElementById("receipt-content").innerHTML = `
+      <strong>簽到與測驗已完成！</strong><br>
+      訓練場次：${record.sessionName}<br>
+      學員資料：${record.dept} ／ ${record.empId} ${record.name}<br>
+      測驗成績：<strong>${record.score} 分</strong>（${record.passed}）<br>
+      簽到時間：${record.timestamp}<br>
+      同步狀態：${record.synced ? "已即時同步至 Google 雲端試算表" : "已暫存於本機（尚未連線雲端）"}
+    `;
+    goToTraineeStep(4);
+  }
+
+  function resetTraineeWizard() {
+    document.getElementById("input-emp-id").value = "";
+    document.getElementById("input-emp-dept").value = "";
+    document.getElementById("input-emp-name").value = "";
+    document.getElementById("emp-lookup-hint").classList.add("hidden");
+    goToTraineeStep(1);
+  }
+
+  // ==================== 視覺化題庫編輯器（完全免 JSON） ====================
+  function toggleQuizEditorByMode() {
+    const mode = document.getElementById("sess-mode").value;
+    const isQuiz = mode === "quiz";
+    document.getElementById("quiz-editor-section").classList.toggle("hidden", !isQuiz);
+    document.getElementById("sess-pass-group").classList.toggle("hidden", !isQuiz);
+    document.getElementById("checkin-only-notice").classList.toggle("hidden", isQuiz);
+  }
+
+  function resetSessionEditor() {
+    document.getElementById("sess-id").value = "";
+    document.getElementById("sess-name").value = "";
+    document.getElementById("sess-date").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("sess-location").value = "";
+    document.getElementById("sess-mode").value = "quiz";
+    document.getElementById("sess-pass").value = "80";
+    toggleQuizEditorByMode();
+    state.editorQuestions = [
+      { question: "", options: ["", "", "", ""], answer: 0 }
+    ];
+    renderQuestionBuilder();
+  }
+
+  function renderQuestionBuilder() {
+    const container = document.getElementById("q-builder-container");
+    if (state.editorQuestions.length === 0) {
+      container.innerHTML = '<div class="alert alert-info">目前沒有測驗題目。若需測驗，請點擊右上角「+ 新增一題」。</div>';
+      return;
+    }
+
+    container.innerHTML = state.editorQuestions.map((q, qIdx) => {
+      const opts = q.options && q.options.length > 0 ? q.options : ["", "", "", ""];
+      const optsHtml = opts.map((optVal, oIdx) => {
+        const isChecked = Number(q.answer) === oIdx;
+        return `
+          <div class="opt-builder-row">
+            <input type="radio" name="builder_ans_${qIdx}" ${isChecked ? "checked" : ""} onchange="setBuilderAnswer(${qIdx}, ${oIdx})" title="點選設為正確答案" />
+            <input type="text" value="${escapeHtml(optVal)}" placeholder="請輸入選項 ${oIdx + 1} 內容" oninput="updateBuilderOption(${qIdx}, ${oIdx}, this.value)" />
+            <span class="opt-correct-tag">${isChecked ? "✓ 正解" : ""}</span>
+            ${opts.length > 2 ? `<button type="button" class="btn btn-outline btn-sm" onclick="removeBuilderOption(${qIdx}, ${oIdx})" title="刪除此選項">✕</button>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="q-builder-card">
+          <div class="q-builder-header">
+            <span class="q-builder-badge">第 ${qIdx + 1} 題</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="addBuilderOption(${qIdx})">+ 增加選項</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="removeQuestionBlock(${qIdx})">刪除此題</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <input type="text" value="${escapeHtml(q.question)}" placeholder="請輸入題目敘述..." oninput="updateBuilderQuestion(${qIdx}, this.value)" />
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px;">請點選左側圓圈設定正確答案：</div>
+          ${optsHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function addQuestionBlock() {
+    state.editorQuestions.push({
+      question: "",
+      options: ["", "", "", ""],
+      answer: 0
+    });
+    renderQuestionBuilder();
+  }
+
+  function removeQuestionBlock(qIdx) {
+    state.editorQuestions.splice(qIdx, 1);
+    renderQuestionBuilder();
+  }
+
+  function updateBuilderQuestion(qIdx, val) {
+    state.editorQuestions[qIdx].question = val;
+  }
+
+  function updateBuilderOption(qIdx, oIdx, val) {
+    state.editorQuestions[qIdx].options[oIdx] = val;
+  }
+
+  function setBuilderAnswer(qIdx, oIdx) {
+    state.editorQuestions[qIdx].answer = oIdx;
+    renderQuestionBuilder();
+  }
+
+  function addBuilderOption(qIdx) {
+    state.editorQuestions[qIdx].options.push("");
+    renderQuestionBuilder();
+  }
+
+  function removeBuilderOption(qIdx, oIdx) {
+    const q = state.editorQuestions[qIdx];
+    q.options.splice(oIdx, 1);
+    if (q.answer >= q.options.length) q.answer = 0;
+    renderQuestionBuilder();
+  }
+
+  function loadSampleQuestions() {
+    state.editorQuestions = [
+      {
+        question: "發生職業災害或緊急事故時，第一時間應採取何種行動？",
+        options: [
+          "確保自身安全並立即通報現場主管與環安衛人員",
+          "自行離開現場不通報",
+          "先拍照上傳社群媒體"
+        ],
+        answer: 0
+      },
+      {
+        question: "個人公司系統帳號與密碼應如何妥善保管？",
+        options: [
+          "寫在便利貼貼在電腦螢幕上",
+          "定期更換且不與他人共用",
+          "所有系統都設成 1234"
+        ],
+        answer: 1
+      }
+    ];
+    renderQuestionBuilder();
+  }
+
+  async function saveSession() {
+    const id = document.getElementById("sess-id").value.trim();
+    const name = document.getElementById("sess-name").value.trim();
+    const date = document.getElementById("sess-date").value;
+    const location = document.getElementById("sess-location").value.trim();
+    const requiresQuiz = document.getElementById("sess-mode").value === "quiz";
+    const passScore = requiresQuiz ? (parseInt(document.getElementById("sess-pass").value, 10) || 80) : 0;
+
+    if (!id || !name || !date) {
+      alert("請填寫完整的「場次代碼」、「場次名稱」與「訓練日期」。");
+      return;
+    }
+
+    const cleanedQuestions = [];
+    if (requiresQuiz) {
+      for (let i = 0; i < state.editorQuestions.length; i++) {
+        const q = state.editorQuestions[i];
+        const qText = (q.question || "").trim();
+        const nonEmptyOpts = (q.options || []).map(o => o.trim()).filter(o => o !== "");
+        if (!qText && nonEmptyOpts.length === 0) continue;
+        if (!qText) {
+          alert(`第 ${i + 1} 題尚未輸入題目內容。`);
+          return;
+        }
+        if (nonEmptyOpts.length < 2) {
+          alert(`第 ${i + 1} 題至少需要填寫 2 個選項。`);
+          return;
+        }
+        const chosenOptText = (q.options[q.answer] || "").trim();
+        let newAnsIdx = nonEmptyOpts.indexOf(chosenOptText);
+        if (newAnsIdx < 0) newAnsIdx = 0;
+
+        cleanedQuestions.push({
+          question: qText,
+          options: nonEmptyOpts,
+          answer: newAnsIdx
+        });
+      }
+    }
+
+    const idx = state.sessions.findIndex(s => s.id === id);
+    const obj = { id, name, date, location, requiresQuiz, passScore, questions: cleanedQuestions };
+    if (idx >= 0) state.sessions[idx] = obj;
+    else state.sessions.unshift(obj);
+
+    saveLocalState();
+    renderSessionCards();
+    renderSessionDropdowns();
+    renderSessionsTable();
+    if (state.gasUrl) await pushConfigToCloud(true);
+    alert("訓練場次已儲存！學員在所有裝置重新整理後即可看到此場次。");
+  }
+
+  function editSession(id) {
+    const s = state.sessions.find(item => item.id === id);
+    if (!s) return;
+    document.getElementById("sess-id").value = s.id;
+    document.getElementById("sess-name").value = s.name;
+    document.getElementById("sess-date").value = s.date;
+    document.getElementById("sess-location").value = s.location || "";
+    document.getElementById("sess-mode").value = isSessionRequiresQuiz(s) ? "quiz" : "checkin_only";
+    document.getElementById("sess-pass").value = s.passScore || 80;
+    toggleQuizEditorByMode();
+
+    state.editorQuestions = (s.questions || []).map(q => ({
+      question: String(q.question || "").replace(/^\d+\.\s*/, ""),
+      options: Array.isArray(q.options) ? [...q.options] : ["", ""],
+      answer: Number(q.answer) || 0
+    }));
+    renderQuestionBuilder();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deleteSession(id) {
+    if (!confirm("確定要刪除此場次嗎？")) return;
+    state.sessions = state.sessions.filter(s => s.id !== id);
+    if (state.selectedSessionId === id) state.selectedSessionId = null;
+    saveLocalState();
+    renderSessionCards();
+    renderSessionDropdowns();
+    renderSessionsTable();
+    if (state.gasUrl) await pushConfigToCloud(true);
+  }
+
+  function renderSessionsTable() {
+    const tbody = document.getElementById("sessions-tbody");
+    tbody.innerHTML = state.sessions.map(s => {
+      const requiresQuiz = isSessionRequiresQuiz(s);
+      return `
+        <tr>
+          <td>${s.id}</td>
+          <td>${s.name}</td>
+          <td>${s.date}</td>
+          <td>${requiresQuiz ? "測驗簽到" : "免測驗簽到"}</td>
+          <td>${s.location || "-"}</td>
+          <td>${requiresQuiz ? `${(s.questions || []).length} 題` : "-"}</td>
+          <td>${requiresQuiz ? `${s.passScore} 分` : "-"}</td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="editSession('${s.id}')">編輯</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSession('${s.id}')">刪除</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // ==================== 身分驗證（同分頁保留登入狀態） ====================
+  function handleAdminEntry() {
+    const adminView = document.getElementById("view-admin");
+    const traineeView = document.getElementById("view-trainee");
+    const switchBtn = document.getElementById("btn-switch-view");
+    const container = document.getElementById("main-container");
+    const zoneText = document.getElementById("zone-badge-text");
+
+    if (!adminView.classList.contains("hidden")) {
+      adminView.classList.add("hidden");
+      traineeView.classList.remove("hidden");
+      container.classList.remove("admin-wide");
+      switchBtn.textContent = "🔒 人資後台";
+      zoneText.textContent = "學員簽到與測驗專區";
+      renderSessionCards();
+      return;
+    }
+
+    if (state.isAdminAuthenticated || sessionStorage.getItem(SESSION_AUTH_KEY) === "1") {
+      state.isAdminAuthenticated = true;
+      openAdminView();
+    } else {
+      document.getElementById("admin-pwd-input").value = "";
+      document.getElementById("auth-error-msg").classList.add("hidden");
+      document.getElementById("admin-auth-modal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("admin-pwd-input").focus(), 50);
+    }
+  }
+
+  function logoutAdmin() {
+    state.isAdminAuthenticated = false;
+    sessionStorage.removeItem(SESSION_AUTH_KEY);
+    document.getElementById("btn-logout-admin").classList.add("hidden");
+    document.getElementById("view-admin").classList.add("hidden");
+    document.getElementById("view-trainee").classList.remove("hidden");
+    document.getElementById("main-container").classList.remove("admin-wide");
+    document.getElementById("btn-switch-view").textContent = "🔒 人資後台";
+    document.getElementById("zone-badge-text").textContent = "學員簽到與測驗專區";
+    renderSessionCards();
+  }
+
+  function closeAuthModal() {
+    document.getElementById("admin-auth-modal").classList.add("hidden");
+  }
+
+  async function verifyAdminPassword() {
+    const inputPwd = document.getElementById("admin-pwd-input").value;
+    const inputHash = await sha256Hex(inputPwd);
+    const storedHash = localStorage.getItem(STORAGE_KEYS.PWD_HASH);
+
+    if (inputHash === storedHash) {
+      state.isAdminAuthenticated = true;
+      sessionStorage.setItem(SESSION_AUTH_KEY, "1");
+      closeAuthModal();
+      openAdminView();
+    } else {
+      document.getElementById("auth-error-msg").classList.remove("hidden");
+    }
+  }
+
+  async function openAdminView() {
+    document.getElementById("view-trainee").classList.add("hidden");
+    document.getElementById("view-admin").classList.remove("hidden");
+    document.getElementById("main-container").classList.add("admin-wide");
+    document.getElementById("btn-switch-view").textContent = "返回學員前台";
+    document.getElementById("btn-logout-admin").classList.remove("hidden");
+    document.getElementById("zone-badge-text").textContent = "人資管理後台";
+    if (state.gasUrl) {
+      await pullFromCloud(true);
+    }
+    renderAllAdminTables();
+    generateSessionQR();
+    updateShareableCloudLink();
+  }
+
+  async function updateAdminPassword() {
+    const p1 = document.getElementById("new-admin-pwd").value.trim();
+    const p2 = document.getElementById("confirm-admin-pwd").value.trim();
+    if (!p1 || p1.length < 4) {
+      alert("請輸入至少 4 碼的新密碼。");
+      return;
+    }
+    if (p1 !== p2) {
+      alert("兩次輸入的密碼不一致，請重新確認。");
+      return;
+    }
+    const newHash = await sha256Hex(p1);
+    localStorage.setItem(STORAGE_KEYS.PWD_HASH, newHash);
+    document.getElementById("new-admin-pwd").value = "";
+    document.getElementById("confirm-admin-pwd").value = "";
+    alert("管理密碼已成功更新。");
+  }
+
+  // ==================== Google Apps Script 雲端同步與連線診斷 ====================
+  async function sendRecordToCloud(record) {
+    try {
+      const res = await fetch(state.gasUrl, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "addRecord", record })
+      });
+      const text = await res.text();
+      const json = JSON.parse(text);
+      return json.status === "success";
+    } catch (err) {
+      console.error("Cloud sync error:", err);
+      return false;
+    }
+  }
+
+  async function pullFromCloud(silent = false) {
+    if (!state.gasUrl) {
+      if (!silent) alert("尚未設定 Google Apps Script 連線網址。");
+      return false;
+    }
+    try {
+      const separator = state.gasUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${state.gasUrl}${separator}action=getAll&t=${Date.now()}`, {
+        method: "GET",
+        redirect: "follow"
+      });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (parseErr) {
+        throw new Error("回傳內容不是 JSON，通常是 Apps Script 權限未設為「所有人 (Anyone)」或網址貼錯（請確認結尾是 /exec）。");
+      }
+
+      if (data.status === "success") {
+        if (Array.isArray(data.sessions) && data.sessions.length > 0) {
+          state.sessions = data.sessions;
+        }
+        if (Array.isArray(data.roster) && data.roster.length > 0) {
+          state.roster = data.roster;
+        }
+        if (Array.isArray(data.records)) {
+          const pendingLocal = state.records.filter(r => !r.synced);
+          const cloudIds = new Set(data.records.map(r => r.recordId));
+          const merged = [
+            ...pendingLocal.filter(r => !cloudIds.has(r.recordId)),
+            ...data.records.map(r => ({ ...r, synced: true }))
+          ];
+          state.records = merged;
+        }
+        saveLocalState();
+        renderSessionCards();
+        renderSessionDropdowns();
+        renderAllAdminTables();
+        if (!silent) alert(`連線成功！已從 Google 試算表彙整共 ${state.records.length} 筆簽到與成績紀錄。`);
+        return true;
+      } else {
+        throw new Error(data.message || "Apps Script 回傳錯誤狀態");
+      }
+    } catch (err) {
+      console.error(err);
+      if (!silent) {
+        const diag = document.getElementById("cloud-diag-box");
+        if (diag) {
+          diag.innerHTML = `<strong>連線失敗原因診斷：</strong>${escapeHtml(err.message)}<br>請確認：<br>1. 網址必須以 <code>https://script.google.com/macros/s/.../exec</code> 開頭與結尾（不可用 /dev 測試網址）。<br>2. Apps Script 部署時「誰可以存取」必須選擇<strong>「所有人」</strong>（不是「僅限我自己」或「機構內使用者」）。`;
+          diag.classList.remove("hidden");
+        }
+        alert("雲端同步失敗：" + err.message);
+      }
+      return false;
+    }
+  }
+
+  async function pushConfigToCloud(silent = false) {
+    if (!state.gasUrl) {
+      if (!silent) alert("尚未設定 Google Apps Script 連線網址。");
+      return;
+    }
+    try {
+      const res = await fetch(state.gasUrl, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "syncConfig",
+          sessions: state.sessions,
+          roster: state.roster
+        })
+      });
+      const text = await res.text();
+      const json = JSON.parse(text);
+      if (json.status === "success" && !silent) {
+        alert("場次題庫與員工名單已成功推送至 Google 試算表！");
+      }
+    } catch (err) {
+      console.error(err);
+      if (!silent) alert("推送失敗，請確認 Apps Script 部署權限已設為「所有人」。");
+    }
+  }
+
+  async function retryPendingSync() {
+    if (!state.gasUrl) {
+      alert("請先至「Google 雲端同步與安全」設定連線網址。");
+      return;
+    }
+    const pending = state.records.filter(r => !r.synced);
+    if (pending.length === 0) {
+      alert("目前本機沒有待同步的紀錄。");
+      return;
+    }
+    let successCount = 0;
+    for (const rec of pending) {
+      const ok = await sendRecordToCloud(rec);
+      if (ok) {
+        rec.synced = true;
+        successCount++;
+      }
+    }
+    saveLocalState();
+    await pullFromCloud(true);
+    alert(`補傳完成：成功同步 ${successCount} / ${pending.length} 筆紀錄。`);
+  }
+
+  async function testAndSaveCloudConfig() {
+    const url = document.getElementById("gas-url-input").value.trim();
+    const diag = document.getElementById("cloud-diag-box");
+    diag.classList.add("hidden");
+
+    if (!url) {
+      state.gasUrl = "";
+      localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+      updateShareableCloudLink();
+      alert("已清除雲端網址，切換回本機儲存模式。");
+      return;
+    }
+
+    if (!url.startsWith("https://script.google.com/macros/s/") || !url.endsWith("/exec")) {
+      diag.innerHTML = "<strong>網址格式不正確：</strong>請貼上 Apps Script 部署完成後產生的 <code>https://script.google.com/macros/s/xxxxx/exec</code> 網址。";
+      diag.classList.remove("hidden");
+      return;
+    }
+
+    state.gasUrl = url;
+    localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+    updateShareableCloudLink();
+    generateSessionQR();
+
+    const ok = await pullFromCloud(false);
+    if (ok) {
+      await pushConfigToCloud(true);
+    }
+  }
+
+  function updateShareableCloudLink() {
+    const baseUrl = window.location.href.split("?")[0];
+    const box = document.getElementById("shareable-cloud-link");
+    if (!box) return;
+    if (state.gasUrl) {
+      box.value = `${baseUrl}?api=${encodeURIComponent(state.gasUrl)}`;
+    } else {
+      box.value = baseUrl;
+    }
+  }
+
+  function copyShareableLink() {
+    const input = document.getElementById("shareable-cloud-link");
+    input.select();
+    navigator.clipboard.writeText(input.value);
+    alert("已複製跨裝置專用連結！將此連結傳給其他裝置開啟，就會自動連上同一份雲端試算表。");
+  }
+
+  // ==================== 後台分頁與管理功能 ====================
+  function renderSessionDropdowns() {
+    const selFilter = document.getElementById("filter-record-session");
+    const selQr = document.getElementById("qr-session-select");
+
+    selFilter.innerHTML = '<option value="ALL">全部場次</option>';
+    selQr.innerHTML = "";
+
+    state.sessions.forEach(s => {
+      selFilter.add(new Option(`${s.name} (${s.date})`, s.id));
+      selQr.add(new Option(`${s.name} (${s.date})`, s.id));
+    });
+  }
+
+  async function switchAdminTab(tabId, btnEl) {
+    ["tab-records", "tab-sessions", "tab-roster", "tab-qrcode", "tab-cloud"].forEach(id => {
+      document.getElementById(id).classList.add("hidden");
+    });
+    document.getElementById(tabId).classList.remove("hidden");
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btnEl.classList.add("active");
+
+    if (tabId === "tab-records" && state.gasUrl) {
+      await pullFromCloud(true);
+    }
+    if (tabId === "tab-qrcode") generateSessionQR();
+    if (tabId === "tab-cloud") updateShareableCloudLink();
+  }
+
+  function renderAllAdminTables() {
+    renderRecordsTable();
+    renderSessionsTable();
+    document.getElementById("roster-summary").textContent = `目前系統已載入 ${state.roster.length} 筆員工資料。`;
+  }
+
+  function renderRecordsTable() {
+    const tbody = document.getElementById("records-tbody");
+    const filterSess = document.getElementById("filter-record-session").value;
+    const kw = document.getElementById("filter-record-keyword").value.trim().toLowerCase();
+
+    const filtered = state.records.filter(r => {
+      if (filterSess !== "ALL" && r.sessionId !== filterSess) return false;
+      if (kw) {
+        const hay = `${r.empId} ${r.name} ${r.dept}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    tbody.innerHTML = filtered.map(r => {
+      const scoreText = typeof r.score === "number" ? `<strong>${r.score}</strong>` : (r.score || "免測驗");
+      return `
+        <tr>
+          <td>${r.timestamp}</td>
+          <td>${r.sessionName}</td>
+          <td>${r.dept}</td>
+          <td>${r.empId}</td>
+          <td>${r.name}</td>
+          <td>${scoreText}</td>
+          <td>${r.passed}</td>
+          <td><span class="status-pill ${r.synced ? "status-synced" : "status-pending"}">${r.synced ? "已雲端同步" : "僅在本機"}</span></td>
+        </tr>
+      `;
+    }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">尚無符合條件的紀錄</td></tr>';
+  }
+
+  function exportRecordsExcel() {
+    if (state.records.length === 0) {
+      alert("目前無資料可匯出。");
+      return;
+    }
+    const rows = state.records.map(r => ({
+      "報到時間": r.timestamp,
+      "場次代碼": r.sessionId,
+      "訓練場次名稱": r.sessionName,
+      "部門單位": r.dept,
+      "員工工號": r.empId,
+      "學員姓名": r.name,
+      "測驗分數": r.score,
+      "合格狀態": r.passed
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "簽到與測驗成績");
+    XLSX.writeFile(wb, `教育訓練簽到測驗報表_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  // ==================== 名單匯入 ====================
+  function downloadRosterTemplate() {
+    const ws = XLSX.utils.json_to_sheet([
+      { "工號": "1150202", "姓名": "温子瑩", "部門": "人資處" },
+      { "工號": "1150203", "姓名": "王小明", "部門": "生產部" }
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "員工名單");
+    XLSX.writeFile(wb, "員工名單匯入範本.xlsx");
+  }
+
+  function importRosterFile() {
+    const fileInput = document.getElementById("roster-file-input");
+    const file = fileInput.files[0];
+    if (!file) {
+      alert("請先選擇要匯入的 Excel 或 CSV 檔案。");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: "array" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet);
+
+      const parsed = rows.map(r => ({
+        empId: String(r["工號"] || r["員工工號"] || "").trim(),
+        name: String(r["姓名"] || r["學員姓名"] || "").trim(),
+        dept: String(r["部門"] || r["部門單位"] || "").trim()
+      })).filter(r => r.empId && r.name);
+
+      if (parsed.length === 0) {
+        alert("未讀取到有效資料，請確認欄位名稱包含「工號」、「姓名」、「部門」。");
+        return;
+      }
+
+      state.roster = parsed;
+      saveLocalState();
+      document.getElementById("roster-summary").textContent = `目前系統已載入 ${state.roster.length} 筆員工資料。`;
+      if (state.gasUrl) await pushConfigToCloud(true);
+      alert(`成功匯入 ${parsed.length} 筆員工資料！`);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // ==================== QR Code（自動夾帶雲端參數確保跨裝置同步） ====================
+  function generateSessionQR() {
+    const sessId = document.getElementById("qr-session-select").value;
+    const baseUrl = document.getElementById("qr-base-url").value.trim().split("?")[0];
+    const target = document.getElementById("qrcode-canvas");
+    const urlText = document.getElementById("qrcode-url-text");
+
+    target.innerHTML = "";
+    if (!sessId || !baseUrl) return;
+
+    let fullUrl = `${baseUrl}?session=${encodeURIComponent(sessId)}`;
+    if (state.gasUrl) {
+      fullUrl += `&api=${encodeURIComponent(state.gasUrl)}`;
+    }
+
+    urlText.textContent = fullUrl;
+    new QRCode(target, {
+      text: fullUrl,
+      width: 200,
+      height: 200,
+      colorDark: "#1f2b29",
+      colorLight: "#ffffff"
+    });
+  }
+
+  function downloadQRImage() {
+    const img = document.querySelector("#qrcode-canvas img");
+    const canvas = document.querySelector("#qrcode-canvas canvas");
+    const dataUrl = img ? img.src : (canvas ? canvas.toDataURL("image/png") : null);
+    if (!dataUrl) return;
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = `訓練簽到QR_${document.getElementById("qr-session-select").value}.png`;
+    a.click();
+  }
+
+  window.addEventListener("DOMContentLoaded", initApp);
+</script>
+</body>
+</html>
