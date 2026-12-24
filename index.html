@@ -131,7 +131,7 @@
       flex: 1;
     }
     .container.admin-wide {
-      max-width: 1060px;
+      max-width: 1080px;
     }
 
     /* 四步驟進度條 */
@@ -357,6 +357,17 @@
       border-color: var(--primary);
       background: #fff;
     }
+    .checkbox-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fcfbf9;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
     /* 視覺化題目編輯器（免寫 JSON） */
     .q-builder-list {
@@ -574,7 +585,7 @@
     <div class="brand-icon">✓</div>
     <div class="brand-title">
       <h1>員工教育訓練簽到與測驗系統</h1>
-      <p>身分核對・彈性測驗・即時紀錄・跨裝置題庫同步</p>
+      <p>身分核對・彈性測驗・考場開關・跨裝置題庫同步</p>
     </div>
   </div>
   <div class="header-actions">
@@ -769,6 +780,13 @@
           <label>及格分數標準</label>
           <input type="text" id="sess-pass" value="80" />
         </div>
+        <div class="form-group">
+          <label>考場／簽到開放狀態</label>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="sess-is-open" checked />
+            <span>立即開放前台顯示（未勾選則先建置、暫不對外開放）</span>
+          </label>
+        </div>
       </div>
 
       <div id="quiz-editor-section">
@@ -787,10 +805,11 @@
       </div>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
-        <button class="btn btn-primary" onclick="saveSession()">儲存場次並同步至前台與雲端</button>
+        <button class="btn btn-primary" onclick="saveSession(false)">儲存場次</button>
+        <button class="btn btn-accent" onclick="saveSession(true)">儲存並同步至雲端 ☁️</button>
       </div>
 
-      <h3 style="margin-top:26px; font-size:1rem; color:var(--primary);">現有場次列表</h3>
+      <h3 style="margin-top:26px; font-size:1rem; color:var(--primary);">現有場次列表（可一鍵控制開放考場）</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -798,6 +817,7 @@
               <th>代碼</th>
               <th>場次名稱</th>
               <th>日期</th>
+              <th>考場狀態</th>
               <th>模式</th>
               <th>地點/對象</th>
               <th>題數</th>
@@ -852,7 +872,7 @@
         </div>
       </div>
       <div class="alert alert-info">
-        每次在後台新增／編輯／刪除場次、匯入名單、變更雲端設定或更新密碼，都會自動在此留下紀錄。若已設定 Google 雲端，系統也會一併推送 <code>auditLogs</code> 供跨裝置留存。
+        每次在後台新增／編輯／刪除場次、切換考場開放、匯入名單、變更雲端設定或更新密碼，都會自動在此留下紀錄。若已設定 Google 雲端，系統也會一併推送 <code>auditLogs</code> 供跨裝置留存。
       </div>
       <div class="table-wrap">
         <table>
@@ -873,7 +893,7 @@
     <div id="tab-cloud" class="card hidden">
       <h2>Google 試算表雲端資料庫連線設定</h2>
       <div class="alert alert-info">
-        <strong>跨裝置同步說明：</strong>當所有裝置開啟的網址都帶有 <code>?api=您的GAS網址</code>（或已在系統內預設綁定 GAS 網址），學員無論用手機或電腦作答／簽到，紀錄都會直接寫入同一份 Google 試算表並自動彙整。
+        <strong>跨裝置同步說明：</strong>當其他裝置開啟的網址帶有 <code>?api=您的GAS網址</code>（或已在程式 <code>DEFAULT_GAS_URL</code> 填入網址），點選「儲存並同步至雲端」後，其他裝置重新整理就會拉取最新場次、考場開關狀態與名單。
       </div>
 
       <div class="form-group">
@@ -882,13 +902,13 @@
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
         <button class="btn btn-primary" onclick="testAndSaveCloudConfig()">測試連線並儲存網址</button>
-        <button class="btn btn-outline" onclick="pushConfigToCloud(false)">推送目前場次與名單至雲端</button>
+        <button class="btn btn-accent" onclick="pushConfigToCloud(false)">儲存並同步至雲端</button>
       </div>
 
       <div id="cloud-diag-box" class="alert alert-warning hidden"></div>
 
       <div class="form-group" style="background:#f8fbfa; border:1px solid #c9deda; border-radius:10px; padding:14px;">
-        <label style="color:var(--primary);">跨裝置免設定專用連結（把此網址做成 QR Code 或傳給學員，任何手機開啟都會自動連上雲端）</label>
+        <label style="color:var(--primary);">跨裝置免設定專用連結（把此網址做成 QR Code 或傳給其他裝置，開啟就會自動連上同一份雲端）</label>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <input type="text" id="shareable-cloud-link" readonly style="flex:1; background:#fff;" />
           <button type="button" class="btn btn-accent btn-sm" onclick="copyShareableLink()">複製跨裝置連結</button>
@@ -976,6 +996,11 @@
     return session.requiresQuiz !== false;
   }
 
+  function isSessionOpen(session) {
+    if (!session) return false;
+    return session.isOpen !== false;
+  }
+
   function addAuditLog(actionType, summary, detail) {
     const entry = {
       logId: "LOG-" + Date.now() + "-" + Math.random().toString(36).substring(2, 5),
@@ -1020,6 +1045,7 @@
         name: "新進人員教育訓練",
         date: "2026-12-11",
         location: "302訓練教室/公司同仁",
+        isOpen: true,
         requiresQuiz: true,
         passScore: 80,
         questions: [
@@ -1060,7 +1086,7 @@
     const params = new URLSearchParams(window.location.search);
     const sessionParam = params.get("session");
     if (sessionParam) {
-      const found = state.sessions.find(s => s.id === sessionParam);
+      const found = state.sessions.find(s => s.id === sessionParam && isSessionOpen(s));
       if (found) {
         selectSessionCard(found.id);
         goToTraineeStep(2);
@@ -1071,21 +1097,24 @@
     }
   }
 
-  // ==================== 學員前台四步驟精靈 ====================
+  // ==================== 學員前台四步驟精靈（僅顯示開放考場） ====================
   function renderSessionCards() {
     const container = document.getElementById("session-cards-list");
-    if (state.sessions.length === 0) {
-      container.innerHTML = '<div class="alert alert-info">目前尚無開放中的訓練場次，請聯繫人資處人員。</div>';
+    const openSessions = state.sessions.filter(s => isSessionOpen(s));
+
+    if (openSessions.length === 0) {
+      container.innerHTML = '<div class="alert alert-info">目前尚無開放中的訓練場次或考場，請聯繫人資處人員。</div>';
+      state.selectedSessionId = null;
       document.getElementById("btn-to-step-2").disabled = true;
       return;
     }
 
-    if (state.selectedSessionId && !state.sessions.some(s => s.id === state.selectedSessionId)) {
+    if (state.selectedSessionId && !openSessions.some(s => s.id === state.selectedSessionId)) {
       state.selectedSessionId = null;
       document.getElementById("btn-to-step-2").disabled = true;
     }
 
-    container.innerHTML = state.sessions.map(s => {
+    container.innerHTML = openSessions.map(s => {
       const isSelected = state.selectedSessionId === s.id;
       const requiresQuiz = isSessionRequiresQuiz(s);
       const qCount = (s.questions || []).length;
@@ -1100,7 +1129,7 @@
         <div class="session-option-card ${isSelected ? "selected" : ""}" onclick="selectSessionCard('${s.id}')">
           <div>
             <div class="session-meta-top">
-              <span class="badge-open">開放簽到中</span>
+              <span class="badge-open">考場開放中</span>
               ${modeBadge}
               <span class="session-date-text">${s.date}</span>
             </div>
@@ -1121,7 +1150,7 @@
 
   function goToTraineeStep(stepNum) {
     if (stepNum === 2 && !state.selectedSessionId) {
-      alert("請先點選一個教育訓練場次。");
+      alert("請先點選一個開放中的教育訓練場次。");
       return;
     }
 
@@ -1327,12 +1356,15 @@
     goToTraineeStep(4);
   }
 
-  function resetTraineeWizard() {
+  async function resetTraineeWizard() {
     document.getElementById("input-emp-id").value = "";
     document.getElementById("input-emp-dept").value = "";
     document.getElementById("input-emp-name").value = "";
     document.getElementById("emp-lookup-hint").classList.add("hidden");
     state.sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || "[]");
+    if (state.gasUrl) {
+      await pullFromCloud(true);
+    }
     renderSessionCards();
     goToTraineeStep(1);
   }
@@ -1353,6 +1385,7 @@
     document.getElementById("sess-location").value = "";
     document.getElementById("sess-mode").value = "quiz";
     document.getElementById("sess-pass").value = "80";
+    document.getElementById("sess-is-open").checked = true;
     toggleQuizEditorByMode();
     state.editorQuestions = [
       { question: "", options: ["", "", "", ""], answer: 0 }
@@ -1471,13 +1504,14 @@
     renderQuestionBuilder();
   }
 
-  async function saveSession() {
+  async function saveSession(syncToCloud = false) {
     const id = document.getElementById("sess-id").value.trim();
     const name = document.getElementById("sess-name").value.trim();
     const date = document.getElementById("sess-date").value;
     const location = document.getElementById("sess-location").value.trim();
     const requiresQuiz = document.getElementById("sess-mode").value === "quiz";
     const passScore = requiresQuiz ? (parseInt(document.getElementById("sess-pass").value, 10) || 80) : 0;
+    const isOpen = document.getElementById("sess-is-open").checked;
 
     if (!id || !name || !date) {
       alert("請填寫完整的「場次代碼」、「場次名稱」與「訓練日期」。");
@@ -1513,17 +1547,16 @@
 
     const idx = state.sessions.findIndex(s => s.id === id);
     const isEdit = idx >= 0;
-    const obj = { id, name, date, location, requiresQuiz, passScore, questions: cleanedQuestions };
-    if (isEdit) state.sessions[idx] = obj;
+    const obj = { id, name, date, location, isOpen, requiresQuiz, passScore, questions: cleanedQuestions };
+    if (idx >= 0) state.sessions[idx] = obj;
     else state.sessions.unshift(obj);
 
-    // 同步更新當前選中的場次與修改時間戳記
     state.configUpdatedAt = Date.now();
     const modeText = requiresQuiz ? `測驗簽到（${cleanedQuestions.length} 題，及格 ${passScore} 分）` : "免測驗直接簽到";
     addAuditLog(
       isEdit ? "編輯場次" : "新增場次",
       `${name} (${id})`,
-      `日期：${date}｜模式：${modeText}｜地點：${location || "無"}`
+      `考場：${isOpen ? "開放中" : "已關閉"}｜日期：${date}｜模式：${modeText}`
     );
 
     saveLocalState();
@@ -1531,15 +1564,37 @@
     renderSessionDropdowns();
     renderSessionsTable();
 
-    if (state.gasUrl) {
-      const pushed = await pushConfigToCloud(true);
-      if (pushed) {
-        alert("訓練場次已儲存，並已即時同步至前台與 Google 雲端！");
+    if (syncToCloud) {
+      if (!state.gasUrl) {
+        alert("已儲存至本機，但尚未設定 Google 雲端網址。請先至「Google 雲端同步與安全」設定網址。");
+        return;
+      }
+      const ok = await pushConfigToCloud(true);
+      if (ok) {
+        alert("訓練場次已儲存並同步至 Google 雲端！其他裝置重新整理即可看到。");
       } else {
-        alert("訓練場次已儲存並同步至本機前台！\n（提醒：Google 雲端推送失敗，請確認 Apps Script 權限）");
+        alert("訓練場次已儲存至本機，但雲端同步失敗，請確認 Apps Script 權限與網址。");
       }
     } else {
-      alert("訓練場次已儲存並即時同步至前台頁面！");
+      alert("訓練場次已儲存至本機前台！若要讓其他裝置看到，請按「儲存並同步至雲端」。");
+    }
+  }
+
+  async function toggleSessionOpenStatus(id) {
+    const target = state.sessions.find(s => s.id === id);
+    if (!target) return;
+    target.isOpen = !isSessionOpen(target);
+    state.configUpdatedAt = Date.now();
+    addAuditLog(
+      target.isOpen ? "開放考場" : "關閉考場",
+      `${target.name} (${id})`,
+      `考場狀態已改為：${target.isOpen ? "開放中（前台顯示）" : "已關閉（前台隱藏）"}`
+    );
+    saveLocalState();
+    renderSessionCards();
+    renderSessionsTable();
+    if (state.gasUrl) {
+      await pushConfigToCloud(true);
     }
   }
 
@@ -1552,6 +1607,7 @@
     document.getElementById("sess-location").value = s.location || "";
     document.getElementById("sess-mode").value = isSessionRequiresQuiz(s) ? "quiz" : "checkin_only";
     document.getElementById("sess-pass").value = s.passScore || 80;
+    document.getElementById("sess-is-open").checked = isSessionOpen(s);
     toggleQuizEditorByMode();
 
     state.editorQuestions = (s.questions || []).map(q => ({
@@ -1587,16 +1643,19 @@
     const tbody = document.getElementById("sessions-tbody");
     tbody.innerHTML = state.sessions.map(s => {
       const requiresQuiz = isSessionRequiresQuiz(s);
+      const open = isSessionOpen(s);
       return `
         <tr>
           <td>${s.id}</td>
           <td>${s.name}</td>
           <td>${s.date}</td>
+          <td><span class="status-pill ${open ? "status-synced" : "status-pending"}">${open ? "開放中" : "已關閉"}</span></td>
           <td>${requiresQuiz ? "測驗簽到" : "免測驗簽到"}</td>
           <td>${s.location || "-"}</td>
           <td>${requiresQuiz ? `${(s.questions || []).length} 題` : "-"}</td>
           <td>${requiresQuiz ? `${s.passScore} 分` : "-"}</td>
-          <td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-outline btn-sm" onclick="toggleSessionOpenStatus('${s.id}')">${open ? "關閉考場" : "開放考場"}</button>
             <button class="btn btn-outline btn-sm" onclick="editSession('${s.id}')">編輯</button>
             <button class="btn btn-danger btn-sm" onclick="deleteSession('${s.id}')">刪除</button>
           </td>
@@ -1615,8 +1674,8 @@
     }
     tbody.innerHTML = state.auditLogs.map(log => {
       let badgeClass = "status-edit";
-      if (log.actionType.includes("刪除")) badgeClass = "status-delete";
-      else if (log.actionType.includes("新增") || log.actionType.includes("匯入") || log.actionType.includes("推送")) badgeClass = "status-synced";
+      if (log.actionType.includes("刪除") || log.actionType.includes("關閉")) badgeClass = "status-delete";
+      else if (log.actionType.includes("新增") || log.actionType.includes("匯入") || log.actionType.includes("推送") || log.actionType.includes("開放")) badgeClass = "status-synced";
       else if (log.actionType.includes("密碼") || log.actionType.includes("雲端")) badgeClass = "status-pending";
       return `
         <tr>
@@ -1785,14 +1844,12 @@
       }
 
       if (data.status === "success") {
-        // 只有在雲端資料較新（或本機尚未有更新時間戳記）時才覆蓋本機場次，避免剛改好的場次被舊資料覆蓋
         const cloudUpdatedAt = Number(data.configUpdatedAt || 0);
-        const shouldUseCloudConfig = cloudUpdatedAt >= state.configUpdatedAt || state.configUpdatedAt === 0;
+        const hasCloudSessions = Array.isArray(data.sessions) && data.sessions.length > 0;
+        const shouldUseCloudConfig = hasCloudSessions && (cloudUpdatedAt >= state.configUpdatedAt || state.configUpdatedAt === 0);
 
         if (shouldUseCloudConfig) {
-          if (Array.isArray(data.sessions) && data.sessions.length > 0) {
-            state.sessions = data.sessions;
-          }
+          state.sessions = data.sessions;
           if (Array.isArray(data.roster) && data.roster.length > 0) {
             state.roster = data.roster;
           }
@@ -1862,15 +1919,15 @@
       const json = JSON.parse(text);
       if (json.status === "success") {
         if (!silent) {
-          addAuditLog("雲端推送", "手動推送設定至雲端", `共 ${state.sessions.length} 場次、${state.roster.length} 筆員工名單`);
-          alert("場次題庫與員工名單已成功推送至 Google 試算表！");
+          addAuditLog("雲端推送", "儲存並同步至雲端", `共 ${state.sessions.length} 場次、${state.roster.length} 筆員工名單`);
+          alert("場次題庫與員工名單已成功同步至 Google 試算表！");
         }
         return true;
       }
       return false;
     } catch (err) {
       console.error(err);
-      if (!silent) alert("推送失敗，請確認 Apps Script 部署權限已設為「所有人」。");
+      if (!silent) alert("同步失敗，請確認 Apps Script 部署權限已設為「所有人」。");
       return false;
     }
   }
