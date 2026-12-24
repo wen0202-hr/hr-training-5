@@ -134,7 +134,6 @@
       max-width: 1080px;
     }
 
-    /* 四步驟進度條 */
     .stepper-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -199,7 +198,6 @@
       font-weight: 700;
     }
 
-    /* 步驟主卡片 */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -225,12 +223,26 @@
       color: var(--text-main);
     }
     .step-desc {
-      margin: 0 0 22px 0;
+      margin: 0 0 16px 0;
       font-size: 0.92rem;
       color: var(--text-muted);
     }
 
-    /* 場次選擇卡片列表 */
+    .sync-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f7f5f0;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      color: var(--text-muted);
+    }
+
     .session-list {
       display: flex;
       flex-direction: column;
@@ -326,7 +338,6 @@
       justify-content: flex-end;
     }
 
-    /* Form */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -369,7 +380,6 @@
       cursor: pointer;
     }
 
-    /* 視覺化題目編輯器（免寫 JSON） */
     .q-builder-list {
       display: flex;
       flex-direction: column;
@@ -417,7 +427,6 @@
       min-width: 56px;
     }
 
-    /* Quiz styles */
     .quiz-item {
       background: #faf9f6;
       border: 1px solid var(--border);
@@ -440,7 +449,6 @@
     }
     .quiz-opt:hover { background: var(--bg-subtle); }
 
-    /* Admin Tabs & Tables */
     .card h2 {
       margin-top: 0;
       font-size: 1.15rem;
@@ -501,7 +509,6 @@
     .status-delete { background: #faeaea; color: var(--danger); }
     .status-edit { background: #eef3f7; color: #355873; }
 
-    /* Footer */
     footer {
       border-top: 1px solid var(--border);
       background: #f5f3ee;
@@ -534,7 +541,6 @@
       background: #e2ddd2;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -623,6 +629,11 @@
       <span class="step-pill">步驟 1 / 4</span>
       <h2 class="step-heading" style="border:none; padding:0;">請選擇今日參加的教育訓練場次</h2>
       <p class="step-desc">點選下方開放中的場次，接著輸入工號進行部門與姓名核對。</p>
+
+      <div class="sync-status-bar">
+        <span id="front-cloud-status">雲端狀態：未綁定（僅顯示本機資料）</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="pullFromCloud(false)">重新整理雲端場次</button>
+      </div>
 
       <div id="session-cards-list" class="session-list"></div>
 
@@ -745,7 +756,7 @@
       </div>
     </div>
 
-    <!-- Tab 2: 場次與題庫（視覺化直接編輯，免寫 JSON） -->
+    <!-- Tab 2: 場次與題庫 -->
     <div id="tab-sessions" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; border-bottom:1px solid var(--bg-subtle); padding-bottom:10px;">
         <h2 style="margin:0; border:none; padding:0;">新增 / 編輯訓練場次與題庫</h2>
@@ -759,7 +770,7 @@
         </div>
         <div class="form-group">
           <label>場次名稱</label>
-          <input type="text" id="sess-name" placeholder="例如：新進人員教育訓練" />
+          <input type="text" id="sess-name" placeholder="例如：消防逃生演練(全體同仁簽到)" />
         </div>
         <div class="form-group">
           <label>訓練日期</label>
@@ -767,7 +778,7 @@
         </div>
         <div class="form-group">
           <label>地點 / 對象備註（選填）</label>
-          <input type="text" id="sess-location" placeholder="例如：302訓練教室/公司同仁" />
+          <input type="text" id="sess-location" placeholder="例如：台中二廠/全體同仁" />
         </div>
         <div class="form-group">
           <label>簽到與測驗模式</label>
@@ -862,7 +873,7 @@
       </div>
     </div>
 
-    <!-- Tab 5: 修改紀錄（稽核日誌） -->
+    <!-- Tab 5: 修改紀錄 -->
     <div id="tab-audit" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <h2 style="margin:0; border:none; padding:0;">後台修改與操作紀錄（稽核日誌）</h2>
@@ -872,7 +883,7 @@
         </div>
       </div>
       <div class="alert alert-info">
-        每次在後台新增／編輯／刪除場次、切換考場開放、匯入名單、變更雲端設定或更新密碼，都會自動在此留下紀錄。若已設定 Google 雲端，系統也會一併推送 <code>auditLogs</code> 供跨裝置留存。
+        每次在後台新增／編輯／刪除場次、切換考場開放、匯入名單、變更雲端設定或更新密碼，都會自動在此留下紀錄。
       </div>
       <div class="table-wrap">
         <table>
@@ -892,8 +903,8 @@
     <!-- Tab 6: Google 雲端同步與安全 -->
     <div id="tab-cloud" class="card hidden">
       <h2>Google 試算表雲端資料庫連線設定</h2>
-      <div class="alert alert-info">
-        <strong>跨裝置同步說明：</strong>當其他裝置開啟的網址帶有 <code>?api=您的GAS網址</code>（或已在程式 <code>DEFAULT_GAS_URL</code> 填入網址），點選「儲存並同步至雲端」後，其他裝置重新整理就會拉取最新場次、考場開關狀態與名單。
+      <div class="alert alert-warning">
+        <strong>其他裝置看不到新場次的最常見原因：</strong>貼給別人的網址若<strong>沒有</strong>帶 <code>?api=...</code>，且程式內 <code>DEFAULT_GAS_URL</code> 為空白，其他裝置就只會看到內建預設場次（第一張圖）。請直接複製下方「跨裝置免設定專用連結」分享，或把 GAS 網址寫入 <code>DEFAULT_GAS_URL</code>。
       </div>
 
       <div class="form-group">
@@ -908,7 +919,7 @@
       <div id="cloud-diag-box" class="alert alert-warning hidden"></div>
 
       <div class="form-group" style="background:#f8fbfa; border:1px solid #c9deda; border-radius:10px; padding:14px;">
-        <label style="color:var(--primary);">跨裝置免設定專用連結（把此網址做成 QR Code 或傳給其他裝置，開啟就會自動連上同一份雲端）</label>
+        <label style="color:var(--primary);">跨裝置免設定專用連結（請貼這個網址給其他使用者）</label>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <input type="text" id="shareable-cloud-link" readonly style="flex:1; background:#fff;" />
           <button type="button" class="btn btn-accent btn-sm" onclick="copyShareableLink()">複製跨裝置連結</button>
@@ -957,6 +968,7 @@
 </div>
 
 <script>
+  // 建議直接填入你的 Google Apps Script /exec 網址，讓所有裝置免帶參數也能同步
   const DEFAULT_GAS_URL = "";
 
   const STORAGE_KEYS = {
@@ -980,7 +992,8 @@
     selectedSessionId: null,
     currentStep: 1,
     isAdminAuthenticated: false,
-    editorQuestions: []
+    editorQuestions: [],
+    lastCloudSyncText: "尚未同步"
   };
 
   async function sha256Hex(text) {
@@ -999,6 +1012,13 @@
   function isSessionOpen(session) {
     if (!session) return false;
     return session.isOpen !== false;
+  }
+
+  function updateFrontCloudStatus(text, isOk = false) {
+    const el = document.getElementById("front-cloud-status");
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = isOk ? "var(--success)" : "var(--warning)";
   }
 
   function addAuditLog(actionType, summary, detail) {
@@ -1031,7 +1051,7 @@
       state.gasUrl = apiFromUrl.trim();
       localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
     } else {
-      state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL;
+      state.gasUrl = DEFAULT_GAS_URL || localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
     }
 
     if (!localStorage.getItem(STORAGE_KEYS.PWD_HASH)) {
@@ -1039,7 +1059,19 @@
       localStorage.setItem(STORAGE_KEYS.PWD_HASH, initialHash);
     }
 
-    if (state.sessions.length === 0) {
+    document.getElementById("gas-url-input").value = state.gasUrl;
+    document.getElementById("qr-base-url").value = window.location.href.split("?")[0];
+    updateShareableCloudLink();
+
+    let pulled = false;
+    if (state.gasUrl) {
+      updateFrontCloudStatus("雲端狀態：正在同步最新場次...", false);
+      pulled = await pullFromCloud(true);
+    } else {
+      updateFrontCloudStatus("雲端狀態：未綁定（其他裝置請用跨裝置連結開啟）", false);
+    }
+
+    if (state.sessions.length === 0 && !pulled) {
       state.sessions = [{
         id: "2026-NEWEMP",
         name: "新進人員教育訓練",
@@ -1057,14 +1089,6 @@
         ]
       }];
       saveLocalState();
-    }
-
-    document.getElementById("gas-url-input").value = state.gasUrl;
-    document.getElementById("qr-base-url").value = window.location.href.split("?")[0];
-    updateShareableCloudLink();
-
-    if (state.gasUrl) {
-      await pullFromCloud(true);
     }
 
     renderSessionCards();
@@ -1097,7 +1121,6 @@
     }
   }
 
-  // ==================== 學員前台四步驟精靈（僅顯示開放考場） ====================
   function renderSessionCards() {
     const container = document.getElementById("session-cards-list");
     const openSessions = state.sessions.filter(s => isSessionOpen(s));
@@ -1361,7 +1384,6 @@
     document.getElementById("input-emp-dept").value = "";
     document.getElementById("input-emp-name").value = "";
     document.getElementById("emp-lookup-hint").classList.add("hidden");
-    state.sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || "[]");
     if (state.gasUrl) {
       await pullFromCloud(true);
     }
@@ -1369,7 +1391,6 @@
     goToTraineeStep(1);
   }
 
-  // ==================== 視覺化題庫編輯器（完全免 JSON） ====================
   function toggleQuizEditorByMode() {
     const mode = document.getElementById("sess-mode").value;
     const isQuiz = mode === "quiz";
@@ -1387,9 +1408,7 @@
     document.getElementById("sess-pass").value = "80";
     document.getElementById("sess-is-open").checked = true;
     toggleQuizEditorByMode();
-    state.editorQuestions = [
-      { question: "", options: ["", "", "", ""], answer: 0 }
-    ];
+    state.editorQuestions = [{ question: "", options: ["", "", "", ""], answer: 0 }];
     renderQuestionBuilder();
   }
 
@@ -1406,10 +1425,10 @@
         const isChecked = Number(q.answer) === oIdx;
         return `
           <div class="opt-builder-row">
-            <input type="radio" name="builder_ans_${qIdx}" ${isChecked ? "checked" : ""} onchange="setBuilderAnswer(${qIdx}, ${oIdx})" title="點選設為正確答案" />
+            <input type="radio" name="builder_ans_${qIdx}" ${isChecked ? "checked" : ""} onchange="setBuilderAnswer(${qIdx}, ${oIdx})" />
             <input type="text" value="${escapeHtml(optVal)}" placeholder="請輸入選項 ${oIdx + 1} 內容" oninput="updateBuilderOption(${qIdx}, ${oIdx}, this.value)" />
             <span class="opt-correct-tag">${isChecked ? "✓ 正解" : ""}</span>
-            ${opts.length > 2 ? `<button type="button" class="btn btn-outline btn-sm" onclick="removeBuilderOption(${qIdx}, ${oIdx})" title="刪除此選項">✕</button>` : ""}
+            ${opts.length > 2 ? `<button type="button" class="btn btn-outline btn-sm" onclick="removeBuilderOption(${qIdx}, ${oIdx})">✕</button>` : ""}
           </div>
         `;
       }).join("");
@@ -1442,11 +1461,7 @@
   }
 
   function addQuestionBlock() {
-    state.editorQuestions.push({
-      question: "",
-      options: ["", "", "", ""],
-      answer: 0
-    });
+    state.editorQuestions.push({ question: "", options: ["", "", "", ""], answer: 0 });
     renderQuestionBuilder();
   }
 
@@ -1484,21 +1499,8 @@
     state.editorQuestions = [
       {
         question: "發生職業災害或緊急事故時，第一時間應採取何種行動？",
-        options: [
-          "確保自身安全並立即通報現場主管與環安衛人員",
-          "自行離開現場不通報",
-          "先拍照上傳社群媒體"
-        ],
+        options: ["確保自身安全並立即通報現場主管與環安衛人員", "自行離開現場不通報", "先拍照上傳社群媒體"],
         answer: 0
-      },
-      {
-        question: "個人公司系統帳號與密碼應如何妥善保管？",
-        options: [
-          "寫在便利貼貼在電腦螢幕上",
-          "定期更換且不與他人共用",
-          "所有系統都設成 1234"
-        ],
-        answer: 1
       }
     ];
     renderQuestionBuilder();
@@ -1536,12 +1538,7 @@
         const chosenOptText = (q.options[q.answer] || "").trim();
         let newAnsIdx = nonEmptyOpts.indexOf(chosenOptText);
         if (newAnsIdx < 0) newAnsIdx = 0;
-
-        cleanedQuestions.push({
-          question: qText,
-          options: nonEmptyOpts,
-          answer: newAnsIdx
-        });
+        cleanedQuestions.push({ question: qText, options: nonEmptyOpts, answer: newAnsIdx });
       }
     }
 
@@ -1569,11 +1566,11 @@
         alert("已儲存至本機，但尚未設定 Google 雲端網址。請先至「Google 雲端同步與安全」設定網址。");
         return;
       }
-      const ok = await pushConfigToCloud(true);
-      if (ok) {
-        alert("訓練場次已儲存並同步至 Google 雲端！其他裝置重新整理即可看到。");
+      const res = await pushConfigToCloud(true);
+      if (res.ok) {
+        alert("訓練場次已儲存並同步至 Google 雲端！請用「跨裝置免設定專用連結」開啟其他裝置。");
       } else {
-        alert("訓練場次已儲存至本機，但雲端同步失敗，請確認 Apps Script 權限與網址。");
+        alert("訓練場次已儲存至本機，但雲端同步失敗：\n" + res.message);
       }
     } else {
       alert("訓練場次已儲存至本機前台！若要讓其他裝置看到，請按「儲存並同步至雲端」。");
@@ -1593,9 +1590,7 @@
     saveLocalState();
     renderSessionCards();
     renderSessionsTable();
-    if (state.gasUrl) {
-      await pushConfigToCloud(true);
-    }
+    if (state.gasUrl) await pushConfigToCloud(true);
   }
 
   function editSession(id) {
@@ -1609,7 +1604,6 @@
     document.getElementById("sess-pass").value = s.passScore || 80;
     document.getElementById("sess-is-open").checked = isSessionOpen(s);
     toggleQuizEditorByMode();
-
     state.editorQuestions = (s.questions || []).map(q => ({
       question: String(q.question || "").replace(/^\d+\.\s*/, ""),
       options: Array.isArray(q.options) ? [...q.options] : ["", ""],
@@ -1624,14 +1618,8 @@
     if (!confirm("確定要刪除此場次嗎？")) return;
     state.sessions = state.sessions.filter(s => s.id !== id);
     if (state.selectedSessionId === id) state.selectedSessionId = null;
-
     state.configUpdatedAt = Date.now();
-    addAuditLog(
-      "刪除場次",
-      target ? `${target.name} (${id})` : id,
-      target ? `原日期：${target.date}` : "已從場次列表移除"
-    );
-
+    addAuditLog("刪除場次", target ? `${target.name} (${id})` : id, "已從場次列表移除");
     saveLocalState();
     renderSessionCards();
     renderSessionDropdowns();
@@ -1664,7 +1652,6 @@
     }).join("");
   }
 
-  // ==================== 修改紀錄（稽核日誌） ====================
   function renderAuditLogsTable() {
     const tbody = document.getElementById("audit-tbody");
     if (!tbody) return;
@@ -1712,7 +1699,6 @@
     renderAuditLogsTable();
   }
 
-  // ==================== 身分驗證（同分頁保留登入狀態） ====================
   function handleAdminEntry() {
     const adminView = document.getElementById("view-admin");
     const traineeView = document.getElementById("view-trainee");
@@ -1779,9 +1765,7 @@
     document.getElementById("btn-switch-view").textContent = "返回學員前台";
     document.getElementById("btn-logout-admin").classList.remove("hidden");
     document.getElementById("zone-badge-text").textContent = "人資管理後台";
-    if (state.gasUrl) {
-      await pullFromCloud(true);
-    }
+    if (state.gasUrl) await pullFromCloud(true);
     renderAllAdminTables();
     generateSessionQR();
     updateShareableCloudLink();
@@ -1802,11 +1786,10 @@
     localStorage.setItem(STORAGE_KEYS.PWD_HASH, newHash);
     document.getElementById("new-admin-pwd").value = "";
     document.getElementById("confirm-admin-pwd").value = "";
-    addAuditLog("變更密碼", "人資後台管理密碼", "已更新後台登入密碼（基於安全考量不記錄明文）");
+    addAuditLog("變更密碼", "人資後台管理密碼", "已更新後台登入密碼");
     alert("管理密碼已成功更新。");
   }
 
-  // ==================== Google Apps Script 雲端同步與連線診斷 ====================
   async function sendRecordToCloud(record) {
     try {
       const res = await fetch(state.gasUrl, {
@@ -1840,15 +1823,15 @@
       try {
         data = JSON.parse(text);
       } catch (parseErr) {
-        throw new Error("回傳內容不是 JSON，通常是 Apps Script 權限未設為「所有人 (Anyone)」或網址貼錯（請確認結尾是 /exec）。");
+        throw new Error("回傳內容不是 JSON，請確認 GAS 權限為「所有人」且網址結尾為 /exec。");
       }
 
       if (data.status === "success") {
         const cloudUpdatedAt = Number(data.configUpdatedAt || 0);
         const hasCloudSessions = Array.isArray(data.sessions) && data.sessions.length > 0;
-        const shouldUseCloudConfig = hasCloudSessions && (cloudUpdatedAt >= state.configUpdatedAt || state.configUpdatedAt === 0);
+        const isFirstLoad = state.sessions.length === 0;
 
-        if (shouldUseCloudConfig) {
+        if (hasCloudSessions && (isFirstLoad || cloudUpdatedAt >= state.configUpdatedAt || state.configUpdatedAt === 0)) {
           state.sessions = data.sessions;
           if (Array.isArray(data.roster) && data.roster.length > 0) {
             state.roster = data.roster;
@@ -1857,38 +1840,38 @@
             state.configUpdatedAt = cloudUpdatedAt;
           }
         }
+
         if (Array.isArray(data.auditLogs) && data.auditLogs.length > 0) {
           const localIds = new Set(state.auditLogs.map(l => l.logId));
-          const mergedLogs = [
-            ...state.auditLogs,
-            ...data.auditLogs.filter(l => !localIds.has(l.logId))
-          ];
-          state.auditLogs = mergedLogs.slice(0, 500);
+          state.auditLogs = [...state.auditLogs, ...data.auditLogs.filter(l => !localIds.has(l.logId))].slice(0, 500);
         }
+
         if (Array.isArray(data.records)) {
           const pendingLocal = state.records.filter(r => !r.synced);
           const cloudIds = new Set(data.records.map(r => r.recordId));
-          const merged = [
+          state.records = [
             ...pendingLocal.filter(r => !cloudIds.has(r.recordId)),
             ...data.records.map(r => ({ ...r, synced: true }))
           ];
-          state.records = merged;
         }
+
         saveLocalState();
         renderSessionCards();
         renderSessionDropdowns();
         renderAllAdminTables();
-        if (!silent) alert(`連線成功！已從 Google 試算表彙整共 ${state.records.length} 筆簽到與成績紀錄。`);
+        updateFrontCloudStatus(`雲端狀態：已同步（${new Date().toLocaleTimeString("zh-TW", { hour12: false })}）`, true);
+        if (!silent) alert(`連線成功！已從 Google 試算表彙整共 ${state.records.length} 筆紀錄。`);
         return true;
       } else {
         throw new Error(data.message || "Apps Script 回傳錯誤狀態");
       }
     } catch (err) {
       console.error(err);
+      updateFrontCloudStatus("雲端狀態：同步失敗（顯示本機快取）", false);
       if (!silent) {
         const diag = document.getElementById("cloud-diag-box");
         if (diag) {
-          diag.innerHTML = `<strong>連線失敗原因診斷：</strong>${escapeHtml(err.message)}<br>請確認：<br>1. 網址必須以 <code>https://script.google.com/macros/s/.../exec</code> 開頭與結尾（不可用 /dev 測試網址）。<br>2. Apps Script 部署時「誰可以存取」必須選擇<strong>「所有人」</strong>（不是「僅限我自己」或「機構內使用者」）。`;
+          diag.innerHTML = `<strong>連線失敗原因診斷：</strong>${escapeHtml(err.message)}`;
           diag.classList.remove("hidden");
         }
         alert("雲端同步失敗：" + err.message);
@@ -1900,7 +1883,7 @@
   async function pushConfigToCloud(silent = false) {
     if (!state.gasUrl) {
       if (!silent) alert("尚未設定 Google Apps Script 連線網址。");
-      return false;
+      return { ok: false, message: "尚未設定雲端網址" };
     }
     try {
       const res = await fetch(state.gasUrl, {
@@ -1916,19 +1899,25 @@
         })
       });
       const text = await res.text();
-      const json = JSON.parse(text);
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (e) {
+        return { ok: false, message: "GAS 未回傳 JSON，請確認部署權限與 doPost 程式碼。" };
+      }
       if (json.status === "success") {
+        updateFrontCloudStatus(`雲端狀態：已推送（${new Date().toLocaleTimeString("zh-TW", { hour12: false })}）`, true);
         if (!silent) {
           addAuditLog("雲端推送", "儲存並同步至雲端", `共 ${state.sessions.length} 場次、${state.roster.length} 筆員工名單`);
           alert("場次題庫與員工名單已成功同步至 Google 試算表！");
         }
-        return true;
+        return { ok: true, message: "ok" };
       }
-      return false;
+      return { ok: false, message: json.message || "雲端回傳非成功狀態" };
     } catch (err) {
       console.error(err);
       if (!silent) alert("同步失敗，請確認 Apps Script 部署權限已設為「所有人」。");
-      return false;
+      return { ok: false, message: err.message };
     }
   }
 
@@ -1965,12 +1954,13 @@
       localStorage.removeItem(STORAGE_KEYS.GAS_URL);
       addAuditLog("雲端設定", "清除雲端連線網址", "切換回本機儲存模式");
       updateShareableCloudLink();
+      updateFrontCloudStatus("雲端狀態：未綁定", false);
       alert("已清除雲端網址，切換回本機儲存模式。");
       return;
     }
 
     if (!url.startsWith("https://script.google.com/macros/s/") || !url.endsWith("/exec")) {
-      diag.innerHTML = "<strong>網址格式不正確：</strong>請貼上 Apps Script 部署完成後產生的 <code>https://script.google.com/macros/s/xxxxx/exec</code> 網址。";
+      diag.innerHTML = "<strong>網址格式不正確：</strong>請貼上以 <code>https://script.google.com/macros/s/.../exec</code> 結尾的網址。";
       diag.classList.remove("hidden");
       return;
     }
@@ -1982,37 +1972,28 @@
     generateSessionQR();
 
     const ok = await pullFromCloud(false);
-    if (ok) {
-      await pushConfigToCloud(true);
-    }
+    if (ok) await pushConfigToCloud(true);
   }
 
   function updateShareableCloudLink() {
     const baseUrl = window.location.href.split("?")[0];
     const box = document.getElementById("shareable-cloud-link");
     if (!box) return;
-    if (state.gasUrl) {
-      box.value = `${baseUrl}?api=${encodeURIComponent(state.gasUrl)}`;
-    } else {
-      box.value = baseUrl;
-    }
+    box.value = state.gasUrl ? `${baseUrl}?api=${encodeURIComponent(state.gasUrl)}` : baseUrl;
   }
 
   function copyShareableLink() {
     const input = document.getElementById("shareable-cloud-link");
     input.select();
     navigator.clipboard.writeText(input.value);
-    alert("已複製跨裝置專用連結！將此連結傳給其他裝置開啟，就會自動連上同一份雲端試算表。");
+    alert("已複製跨裝置專用連結！請將此連結傳給其他裝置開啟。");
   }
 
-  // ==================== 後台分頁與管理功能 ====================
   function renderSessionDropdowns() {
     const selFilter = document.getElementById("filter-record-session");
     const selQr = document.getElementById("qr-session-select");
-
     selFilter.innerHTML = '<option value="ALL">全部場次</option>';
     selQr.innerHTML = "";
-
     state.sessions.forEach(s => {
       selFilter.add(new Option(`${s.name} (${s.date})`, s.id));
       selQr.add(new Option(`${s.name} (${s.date})`, s.id));
@@ -2027,9 +2008,7 @@
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btnEl.classList.add("active");
 
-    if (tabId === "tab-records" && state.gasUrl) {
-      await pullFromCloud(true);
-    }
+    if (tabId === "tab-records" && state.gasUrl) await pullFromCloud(true);
     if (tabId === "tab-qrcode") generateSessionQR();
     if (tabId === "tab-audit") renderAuditLogsTable();
     if (tabId === "tab-cloud") updateShareableCloudLink();
@@ -2094,7 +2073,6 @@
     XLSX.writeFile(wb, `教育訓練簽到測驗報表_${new Date().toISOString().slice(0,10)}.xlsx`);
   }
 
-  // ==================== 名單匯入 ====================
   function downloadRosterTemplate() {
     const ws = XLSX.utils.json_to_sheet([
       { "工號": "1150202", "姓名": "温子瑩", "部門": "人資處" },
@@ -2141,7 +2119,6 @@
     reader.readAsArrayBuffer(file);
   }
 
-  // ==================== QR Code（自動夾帶雲端參數確保跨裝置同步） ====================
   function generateSessionQR() {
     const sessId = document.getElementById("qr-session-select").value;
     const baseUrl = document.getElementById("qr-base-url").value.trim().split("?")[0];
@@ -2152,9 +2129,7 @@
     if (!sessId || !baseUrl) return;
 
     let fullUrl = `${baseUrl}?session=${encodeURIComponent(sessId)}`;
-    if (state.gasUrl) {
-      fullUrl += `&api=${encodeURIComponent(state.gasUrl)}`;
-    }
+    if (state.gasUrl) fullUrl += `&api=${encodeURIComponent(state.gasUrl)}`;
 
     urlText.textContent = fullUrl;
     new QRCode(target, {
