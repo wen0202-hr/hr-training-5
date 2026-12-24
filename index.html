@@ -131,7 +131,7 @@
       flex: 1;
     }
     .container.admin-wide {
-      max-width: 1040px;
+      max-width: 1060px;
     }
 
     /* 四步驟進度條 */
@@ -469,11 +469,13 @@
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       text-align: left;
+      vertical-align: top;
     }
     th {
       background: var(--bg-subtle);
       color: var(--primary);
       font-weight: 600;
+      white-space: nowrap;
     }
     .status-pill {
       display: inline-block;
@@ -481,9 +483,12 @@
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
+      white-space: nowrap;
     }
     .status-synced { background: #e3f3ec; color: var(--success); }
     .status-pending { background: #fdf0e1; color: var(--warning); }
+    .status-delete { background: #faeaea; color: var(--danger); }
+    .status-edit { background: #eef3f7; color: #355873; }
 
     /* Footer */
     footer {
@@ -682,6 +687,7 @@
       <button class="tab-btn" onclick="switchAdminTab('tab-sessions', this)">場次與題庫設定</button>
       <button class="tab-btn" onclick="switchAdminTab('tab-roster', this)">員工名單匯入</button>
       <button class="tab-btn" onclick="switchAdminTab('tab-qrcode', this)">QR Code 部署</button>
+      <button class="tab-btn" onclick="switchAdminTab('tab-audit', this)">修改紀錄</button>
       <button class="tab-btn" onclick="switchAdminTab('tab-cloud', this)">Google 雲端同步與安全</button>
     </div>
 
@@ -781,7 +787,7 @@
       </div>
 
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
-        <button class="btn btn-primary" onclick="saveSession()">儲存場次並同步至雲端</button>
+        <button class="btn btn-primary" onclick="saveSession()">儲存場次並同步至前台與雲端</button>
       </div>
 
       <h3 style="margin-top:26px; font-size:1rem; color:var(--primary);">現有場次列表</h3>
@@ -836,7 +842,34 @@
       </div>
     </div>
 
-    <!-- Tab 5: Google 雲端同步與安全 -->
+    <!-- Tab 5: 修改紀錄（稽核日誌） -->
+    <div id="tab-audit" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0; border:none; padding:0;">後台修改與操作紀錄（稽核日誌）</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-accent btn-sm" onclick="exportAuditLogsExcel()">匯出修改紀錄 (.xlsx)</button>
+          <button class="btn btn-outline btn-sm" onclick="clearLocalAuditLogs()">清空本機紀錄</button>
+        </div>
+      </div>
+      <div class="alert alert-info">
+        每次在後台新增／編輯／刪除場次、匯入名單、變更雲端設定或更新密碼，都會自動在此留下紀錄。若已設定 Google 雲端，系統也會一併推送 <code>auditLogs</code> 供跨裝置留存。
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>操作時間</th>
+              <th>操作類型</th>
+              <th>對象 / 摘要</th>
+              <th>詳細變更內容</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 6: Google 雲端同步與安全 -->
     <div id="tab-cloud" class="card hidden">
       <h2>Google 試算表雲端資料庫連線設定</h2>
       <div class="alert alert-info">
@@ -904,13 +937,14 @@
 </div>
 
 <script>
-  // 若您希望所有裝置完全免帶參數就預設連上同一個雲端，可直接將您的 /exec 網址貼在下方引號內：
   const DEFAULT_GAS_URL = "";
 
   const STORAGE_KEYS = {
     SESSIONS: "hr_train_sessions_v3",
     ROSTER: "hr_train_roster_v3",
     RECORDS: "hr_train_records_v3",
+    AUDIT_LOGS: "hr_train_audit_logs_v3",
+    CONFIG_UPDATED_AT: "hr_train_config_updated_at_v3",
     GAS_URL: "hr_train_gas_url_v3",
     PWD_HASH: "hr_train_pwd_hash_v3"
   };
@@ -920,6 +954,8 @@
     sessions: [],
     roster: [],
     records: [],
+    auditLogs: [],
+    configUpdatedAt: 0,
     gasUrl: "",
     selectedSessionId: null,
     currentStep: 1,
@@ -940,10 +976,28 @@
     return session.requiresQuiz !== false;
   }
 
+  function addAuditLog(actionType, summary, detail) {
+    const entry = {
+      logId: "LOG-" + Date.now() + "-" + Math.random().toString(36).substring(2, 5),
+      timestamp: new Date().toLocaleString("zh-TW", { hour12: false }),
+      actionType,
+      summary,
+      detail: detail || ""
+    };
+    state.auditLogs.unshift(entry);
+    if (state.auditLogs.length > 500) {
+      state.auditLogs = state.auditLogs.slice(0, 500);
+    }
+    localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(state.auditLogs));
+    renderAuditLogsTable();
+  }
+
   async function initApp() {
     state.sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || "[]");
     state.roster = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROSTER) || "[]");
     state.records = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS) || "[]");
+    state.auditLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.AUDIT_LOGS) || "[]");
+    state.configUpdatedAt = Number(localStorage.getItem(STORAGE_KEYS.CONFIG_UPDATED_AT) || 0);
     state.isAdminAuthenticated = sessionStorage.getItem(SESSION_AUTH_KEY) === "1";
 
     const params = new URLSearchParams(window.location.search);
@@ -998,6 +1052,8 @@
     localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
     localStorage.setItem(STORAGE_KEYS.ROSTER, JSON.stringify(state.roster));
     localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(state.records));
+    localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(state.auditLogs));
+    localStorage.setItem(STORAGE_KEYS.CONFIG_UPDATED_AT, String(state.configUpdatedAt || 0));
   }
 
   function applyUrlParams() {
@@ -1020,7 +1076,13 @@
     const container = document.getElementById("session-cards-list");
     if (state.sessions.length === 0) {
       container.innerHTML = '<div class="alert alert-info">目前尚無開放中的訓練場次，請聯繫人資處人員。</div>';
+      document.getElementById("btn-to-step-2").disabled = true;
       return;
+    }
+
+    if (state.selectedSessionId && !state.sessions.some(s => s.id === state.selectedSessionId)) {
+      state.selectedSessionId = null;
+      document.getElementById("btn-to-step-2").disabled = true;
     }
 
     container.innerHTML = state.sessions.map(s => {
@@ -1270,6 +1332,8 @@
     document.getElementById("input-emp-dept").value = "";
     document.getElementById("input-emp-name").value = "";
     document.getElementById("emp-lookup-hint").classList.add("hidden");
+    state.sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || "[]");
+    renderSessionCards();
     goToTraineeStep(1);
   }
 
@@ -1448,16 +1512,35 @@
     }
 
     const idx = state.sessions.findIndex(s => s.id === id);
+    const isEdit = idx >= 0;
     const obj = { id, name, date, location, requiresQuiz, passScore, questions: cleanedQuestions };
-    if (idx >= 0) state.sessions[idx] = obj;
+    if (isEdit) state.sessions[idx] = obj;
     else state.sessions.unshift(obj);
+
+    // 同步更新當前選中的場次與修改時間戳記
+    state.configUpdatedAt = Date.now();
+    const modeText = requiresQuiz ? `測驗簽到（${cleanedQuestions.length} 題，及格 ${passScore} 分）` : "免測驗直接簽到";
+    addAuditLog(
+      isEdit ? "編輯場次" : "新增場次",
+      `${name} (${id})`,
+      `日期：${date}｜模式：${modeText}｜地點：${location || "無"}`
+    );
 
     saveLocalState();
     renderSessionCards();
     renderSessionDropdowns();
     renderSessionsTable();
-    if (state.gasUrl) await pushConfigToCloud(true);
-    alert("訓練場次已儲存！學員在所有裝置重新整理後即可看到此場次。");
+
+    if (state.gasUrl) {
+      const pushed = await pushConfigToCloud(true);
+      if (pushed) {
+        alert("訓練場次已儲存，並已即時同步至前台與 Google 雲端！");
+      } else {
+        alert("訓練場次已儲存並同步至本機前台！\n（提醒：Google 雲端推送失敗，請確認 Apps Script 權限）");
+      }
+    } else {
+      alert("訓練場次已儲存並即時同步至前台頁面！");
+    }
   }
 
   function editSession(id) {
@@ -1481,9 +1564,18 @@
   }
 
   async function deleteSession(id) {
+    const target = state.sessions.find(s => s.id === id);
     if (!confirm("確定要刪除此場次嗎？")) return;
     state.sessions = state.sessions.filter(s => s.id !== id);
     if (state.selectedSessionId === id) state.selectedSessionId = null;
+
+    state.configUpdatedAt = Date.now();
+    addAuditLog(
+      "刪除場次",
+      target ? `${target.name} (${id})` : id,
+      target ? `原日期：${target.date}` : "已從場次列表移除"
+    );
+
     saveLocalState();
     renderSessionCards();
     renderSessionDropdowns();
@@ -1511,6 +1603,54 @@
         </tr>
       `;
     }).join("");
+  }
+
+  // ==================== 修改紀錄（稽核日誌） ====================
+  function renderAuditLogsTable() {
+    const tbody = document.getElementById("audit-tbody");
+    if (!tbody) return;
+    if (!state.auditLogs || state.auditLogs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">目前尚無後台修改紀錄</td></tr>';
+      return;
+    }
+    tbody.innerHTML = state.auditLogs.map(log => {
+      let badgeClass = "status-edit";
+      if (log.actionType.includes("刪除")) badgeClass = "status-delete";
+      else if (log.actionType.includes("新增") || log.actionType.includes("匯入") || log.actionType.includes("推送")) badgeClass = "status-synced";
+      else if (log.actionType.includes("密碼") || log.actionType.includes("雲端")) badgeClass = "status-pending";
+      return `
+        <tr>
+          <td style="white-space:nowrap;">${escapeHtml(log.timestamp)}</td>
+          <td><span class="status-pill ${badgeClass}">${escapeHtml(log.actionType)}</span></td>
+          <td><strong>${escapeHtml(log.summary)}</strong></td>
+          <td>${escapeHtml(log.detail)}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function exportAuditLogsExcel() {
+    if (state.auditLogs.length === 0) {
+      alert("目前無修改紀錄可匯出。");
+      return;
+    }
+    const rows = state.auditLogs.map(log => ({
+      "操作時間": log.timestamp,
+      "操作類型": log.actionType,
+      "對象／摘要": log.summary,
+      "詳細內容": log.detail
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "後台修改紀錄");
+    XLSX.writeFile(wb, `後台修改紀錄_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  function clearLocalAuditLogs() {
+    if (!confirm("確定要清空本機顯示的修改紀錄嗎？此動作無法復原。")) return;
+    state.auditLogs = [];
+    localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, "[]");
+    renderAuditLogsTable();
   }
 
   // ==================== 身分驗證（同分頁保留登入狀態） ====================
@@ -1603,6 +1743,7 @@
     localStorage.setItem(STORAGE_KEYS.PWD_HASH, newHash);
     document.getElementById("new-admin-pwd").value = "";
     document.getElementById("confirm-admin-pwd").value = "";
+    addAuditLog("變更密碼", "人資後台管理密碼", "已更新後台登入密碼（基於安全考量不記錄明文）");
     alert("管理密碼已成功更新。");
   }
 
@@ -1644,11 +1785,28 @@
       }
 
       if (data.status === "success") {
-        if (Array.isArray(data.sessions) && data.sessions.length > 0) {
-          state.sessions = data.sessions;
+        // 只有在雲端資料較新（或本機尚未有更新時間戳記）時才覆蓋本機場次，避免剛改好的場次被舊資料覆蓋
+        const cloudUpdatedAt = Number(data.configUpdatedAt || 0);
+        const shouldUseCloudConfig = cloudUpdatedAt >= state.configUpdatedAt || state.configUpdatedAt === 0;
+
+        if (shouldUseCloudConfig) {
+          if (Array.isArray(data.sessions) && data.sessions.length > 0) {
+            state.sessions = data.sessions;
+          }
+          if (Array.isArray(data.roster) && data.roster.length > 0) {
+            state.roster = data.roster;
+          }
+          if (cloudUpdatedAt > 0) {
+            state.configUpdatedAt = cloudUpdatedAt;
+          }
         }
-        if (Array.isArray(data.roster) && data.roster.length > 0) {
-          state.roster = data.roster;
+        if (Array.isArray(data.auditLogs) && data.auditLogs.length > 0) {
+          const localIds = new Set(state.auditLogs.map(l => l.logId));
+          const mergedLogs = [
+            ...state.auditLogs,
+            ...data.auditLogs.filter(l => !localIds.has(l.logId))
+          ];
+          state.auditLogs = mergedLogs.slice(0, 500);
         }
         if (Array.isArray(data.records)) {
           const pendingLocal = state.records.filter(r => !r.synced);
@@ -1685,7 +1843,7 @@
   async function pushConfigToCloud(silent = false) {
     if (!state.gasUrl) {
       if (!silent) alert("尚未設定 Google Apps Script 連線網址。");
-      return;
+      return false;
     }
     try {
       const res = await fetch(state.gasUrl, {
@@ -1695,17 +1853,25 @@
         body: JSON.stringify({
           action: "syncConfig",
           sessions: state.sessions,
-          roster: state.roster
+          roster: state.roster,
+          auditLogs: state.auditLogs,
+          configUpdatedAt: state.configUpdatedAt
         })
       });
       const text = await res.text();
       const json = JSON.parse(text);
-      if (json.status === "success" && !silent) {
-        alert("場次題庫與員工名單已成功推送至 Google 試算表！");
+      if (json.status === "success") {
+        if (!silent) {
+          addAuditLog("雲端推送", "手動推送設定至雲端", `共 ${state.sessions.length} 場次、${state.roster.length} 筆員工名單`);
+          alert("場次題庫與員工名單已成功推送至 Google 試算表！");
+        }
+        return true;
       }
+      return false;
     } catch (err) {
       console.error(err);
       if (!silent) alert("推送失敗，請確認 Apps Script 部署權限已設為「所有人」。");
+      return false;
     }
   }
 
@@ -1740,6 +1906,7 @@
     if (!url) {
       state.gasUrl = "";
       localStorage.removeItem(STORAGE_KEYS.GAS_URL);
+      addAuditLog("雲端設定", "清除雲端連線網址", "切換回本機儲存模式");
       updateShareableCloudLink();
       alert("已清除雲端網址，切換回本機儲存模式。");
       return;
@@ -1753,6 +1920,7 @@
 
     state.gasUrl = url;
     localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+    addAuditLog("雲端設定", "更新 Google 雲端網址", url);
     updateShareableCloudLink();
     generateSessionQR();
 
@@ -1795,7 +1963,7 @@
   }
 
   async function switchAdminTab(tabId, btnEl) {
-    ["tab-records", "tab-sessions", "tab-roster", "tab-qrcode", "tab-cloud"].forEach(id => {
+    ["tab-records", "tab-sessions", "tab-roster", "tab-qrcode", "tab-audit", "tab-cloud"].forEach(id => {
       document.getElementById(id).classList.add("hidden");
     });
     document.getElementById(tabId).classList.remove("hidden");
@@ -1806,12 +1974,14 @@
       await pullFromCloud(true);
     }
     if (tabId === "tab-qrcode") generateSessionQR();
+    if (tabId === "tab-audit") renderAuditLogsTable();
     if (tabId === "tab-cloud") updateShareableCloudLink();
   }
 
   function renderAllAdminTables() {
     renderRecordsTable();
     renderSessionsTable();
+    renderAuditLogsTable();
     document.getElementById("roster-summary").textContent = `目前系統已載入 ${state.roster.length} 筆員工資料。`;
   }
 
@@ -1904,6 +2074,8 @@
       }
 
       state.roster = parsed;
+      state.configUpdatedAt = Date.now();
+      addAuditLog("匯入名單", file.name, `共匯入 ${parsed.length} 筆員工資料`);
       saveLocalState();
       document.getElementById("roster-summary").textContent = `目前系統已載入 ${state.roster.length} 筆員工資料。`;
       if (state.gasUrl) await pushConfigToCloud(true);
